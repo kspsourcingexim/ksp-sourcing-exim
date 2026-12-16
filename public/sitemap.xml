@@ -1,45 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Only the homepage: the other pages are client-side hash routes,
+     and Google ignores URL fragments, so listing them here
+     only pretended to help. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://ksp-sourcing-exim.onrender.com/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/market</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/post</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/calculator</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/documents</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/policy</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://ksp-sourcing-exim.onrender.com/#/support</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
   </url>
 </urlset>

@@ -13,6 +13,18 @@ const { hashPassword, verifyPassword, newToken, requireAuth, requireOwner } = re
 
 const router = express.Router();
 
+// Express 4 does not forward rejected promises from async handlers, so
+// wrap the final handler of every route to send rejections to next(err).
+const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+for (const m of ['get', 'post', 'put', 'delete', 'patch']) {
+  const orig = router[m].bind(router);
+  router[m] = (routePath, ...handlers) => {
+    const i = handlers.length - 1;
+    if (typeof handlers[i] === 'function') handlers[i] = ah(handlers[i]);
+    return orig(routePath, ...handlers);
+  };
+}
+
 const CATEGORIES = [
   'Garments & Textiles', 'Jute & Eco Handicrafts', 'Leather & Footwear',
   'Agro & Processed Food', 'Frozen Fish & Seafood', 'Plastic & Ceramic',
@@ -56,13 +68,13 @@ function bookingShape(b) {
 }
 
 // ------------------------------------------------------------------ health --
-router.get('/health', (_req, res) => res.json({ ok: true }));
+router.get('/health', async (_req, res) => res.json({ ok: true }));
 
 // ------------------------------------------------------- public app config --
 // Only non-secret values: whether email/phone verification is set up and
 // the Firebase web config (the API key identifies the project; it is not
 // a secret). The service account key and Gmail password never leave here.
-router.get('/config', (_req, res) => {
+router.get('/config', async (_req, res) => {
   res.json({
     email_configured: verify.emailConfigured(),
     phone_configured: verify.phoneConfigured(),
@@ -85,7 +97,7 @@ router.post('/verify/email/send', requireAuth, async (req, res) => {
       error: 'Email verification is not set up yet. The owner needs to add the email settings first.',
     });
   }
-  const latest = db.getLatestEmailCode.get(req.user.id);
+  const latest = await db.getLatestEmailCode.get(req.user.id);
   if (latest) {
     // SQLite stores created_at as "YYYY-MM-DD HH:MM:SS" (UTC).
     const createdMs = new Date(latest.created_at.replace(' ', 'T') + 'Z').getTime();
@@ -100,12 +112,12 @@ router.post('/verify/email/send', requireAuth, async (req, res) => {
   const code = verify.newEmailCode();
   const salt = crypto.randomBytes(16).toString('hex');
   const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MS).toISOString();
-  db.deleteEmailCodes.run(req.user.id);
-  db.insertEmailCode.run(req.user.id, verify.hashEmailCode(code, salt), salt, expiresAt);
+  await db.deleteEmailCodes.run(req.user.id);
+  await db.insertEmailCode.run(req.user.id, verify.hashEmailCode(code, salt), salt, expiresAt);
   try {
     await verify.sendEmailCode(req.user.email, code);
   } catch (e) {
-    db.deleteEmailCodes.run(req.user.id);
+    await db.deleteEmailCodes.run(req.user.id);
     if (e && e.code === 'EMAIL_NOT_CONFIGURED') {
       return res.status(503).json({ not_configured: true, error: e.message });
     }
@@ -114,32 +126,32 @@ router.post('/verify/email/send', requireAuth, async (req, res) => {
   res.json({ sent: true, expires_in_seconds: EMAIL_CODE_TTL_MS / 1000 });
 });
 
-router.post('/verify/email/confirm', requireAuth, (req, res) => {
+router.post('/verify/email/confirm', requireAuth, async (req, res) => {
   if (req.user.email_verified) return res.json({ verified: true, user: req.user });
   const code = String((req.body || {}).code || '').trim();
   if (!/^[0-9]{6}$/.test(code)) {
     return res.status(400).json({ error: 'Enter the 6-digit code from your email.' });
   }
-  const row = db.getLatestEmailCode.get(req.user.id);
+  const row = await db.getLatestEmailCode.get(req.user.id);
   if (!row) return res.status(400).json({ error: 'No code was sent. Please ask for a code first.' });
   if (new Date(row.expires_at).getTime() < Date.now()) {
-    db.deleteEmailCodes.run(req.user.id);
+    await db.deleteEmailCodes.run(req.user.id);
     return res.status(400).json({ error: 'This code has expired. Please ask for a new one.' });
   }
   if (row.attempts >= EMAIL_MAX_ATTEMPTS) {
-    db.deleteEmailCodes.run(req.user.id);
+    await db.deleteEmailCodes.run(req.user.id);
     return res.status(400).json({ error: 'Too many wrong attempts. Please ask for a new code.' });
   }
   if (!verify.emailCodeMatches(code, row)) {
-    db.incEmailCodeAttempts.run(row.id);
+    await db.incEmailCodeAttempts.run(row.id);
     const left = EMAIL_MAX_ATTEMPTS - (row.attempts + 1);
     return res.status(400).json({
       error: left > 0 ? `Wrong code. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Wrong code. Please ask for a new code.',
     });
   }
-  db.deleteEmailCodes.run(req.user.id);
-  db.setEmailVerified(req.user.id);
-  const fresh = db.publicUser(db.getUserById.get(req.user.id));
+  await db.deleteEmailCodes.run(req.user.id);
+  await db.setEmailVerified(req.user.id);
+  const fresh = await db.publicUser(await db.getUserById.get(req.user.id));
   res.json({ verified: true, user: fresh });
 });
 
@@ -174,10 +186,10 @@ router.post('/verify/phone/confirm', requireAuth, async (req, res) => {
     });
   }
   if (!req.user.phone) {
-    db.db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(normalized, req.user.id);
+    await db.setUserPhone(req.user.id, normalized);
   }
-  db.setPhoneVerified(req.user.id);
-  const fresh = db.publicUser(db.getUserById.get(req.user.id));
+  await db.setPhoneVerified(req.user.id);
+  const fresh = await db.publicUser(await db.getUserById.get(req.user.id));
   res.json({ verified: true, user: fresh });
 });
 
@@ -193,7 +205,7 @@ function requireVerified(req, res) {
 }
 
 // -------------------------------------------------------------------- auth --
-router.post('/auth/signup', (req, res) => {
+router.post('/auth/signup', async (req, res) => {
   const { name, email, password, role } = req.body || {};
   if (!isNonEmpty(name)) return res.status(400).json({ error: 'Name is required.' });
   if (!isEmail(email)) return res.status(400).json({ error: 'A valid email is required.' });
@@ -204,36 +216,36 @@ router.post('/auth/signup', (req, res) => {
     return res.status(400).json({ error: "Role must be 'seller' or 'buyer'." });
   }
   const cleanEmail = email.trim().toLowerCase();
-  if (db.getUserByEmail.get(cleanEmail)) {
+  if (await db.getUserByEmail.get(cleanEmail)) {
     return res.status(409).json({ error: 'An account with this email already exists.' });
   }
   // Never let signup create an owner account.
-  const user = db.createUser({ name: name.trim(), email: cleanEmail, password_hash: hashPassword(password), role, is_owner: 0 });
+  const user = await db.createUser({ name: name.trim(), email: cleanEmail, password_hash: hashPassword(password), role, is_owner: 0 });
   const token = newToken();
-  db.createSession(user.id, token);
+  await db.createSession(user.id, token);
   res.status(201).json({ token, user });
 });
 
-router.post('/auth/login', (req, res) => {
+router.post('/auth/login', async (req, res) => {
   const { email, password } = req.body || {};
   if (!isEmail(email) || typeof password !== 'string') {
     return res.status(400).json({ error: 'Email and password are required.' });
   }
-  const row = db.getUserByEmail.get(email.trim().toLowerCase());
+  const row = await db.getUserByEmail.get(email.trim().toLowerCase());
   if (!row || !verifyPassword(password, row.password_hash)) {
     return res.status(401).json({ error: 'Wrong email or password.' });
   }
-  const user = db.publicUser(row);
+  const user = await db.publicUser(row);
   const token = newToken();
-  db.createSession(user.id, token);
+  await db.createSession(user.id, token);
   res.json({ token, user });
 });
 
-router.get('/auth/me', requireAuth, (req, res) => res.json({ user: req.user }));
+router.get('/auth/me', requireAuth, async (req, res) => res.json({ user: req.user }));
 
-router.post('/auth/logout', requireAuth, (req, res) => {
+router.post('/auth/logout', requireAuth, async (req, res) => {
   const h = req.headers.authorization || '';
-  if (h.startsWith('Bearer ')) db.deleteSessionByToken(h.slice(7));
+  if (h.startsWith('Bearer ')) await db.deleteSessionByToken(h.slice(7));
   res.json({ ok: true });
 });
 
@@ -241,20 +253,20 @@ router.post('/auth/logout', requireAuth, (req, res) => {
 // Public profiles list: everyone who filled in a profile, newest first.
 // No emails and no phone numbers in the list response (the phone shows
 // only on the single profile page).
-router.get('/profiles', (_req, res) => {
-  res.json({ profiles: db.listProfiles() });
+router.get('/profiles', async (_req, res) => {
+  res.json({ profiles: await db.listProfiles() });
 });
 
 // Public profile page data: no email, but the phone number is public when
 // the user added one. Only owner-approved (live) listings are shown here.
-router.get('/users/:id/profile', (req, res) => {
+router.get('/users/:id/profile', async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid user id.' });
-  const row = db.getUserById.get(id);
+  const row = await db.getUserById.get(id);
   if (!row) return res.status(404).json({ error: 'Profile not found.' });
   res.json({
-    profile: db.publicProfile(row),
-    listings: db.listApprovedByUser.all(id).map((l) => {
+    profile: await db.publicProfile(row),
+    listings: (await db.listApprovedByUser.all(id)).map((l) => {
       const { user_id, payment_code, ...rest } = l;
       return { ...rest, seller_id: user_id };
     }),
@@ -266,7 +278,7 @@ router.get('/users/:id/profile', (req, res) => {
 // Photo must be an image data URL (client resizes to max 400px JPEG first),
 // at most ~500KB of image data. Phone is optional but, when given, must be
 // an international number starting with "+" (7–15 digits).
-router.post('/profile', requireAuth, (req, res) => {
+router.post('/profile', requireAuth, async (req, res) => {
   const b = req.body || {};
   if (!isNonEmpty(b.name)) return res.status(400).json({ error: 'Name is required.' });
   if (b.name.trim().length > 120) return res.status(400).json({ error: 'Name is too long (max 120 characters).' });
@@ -284,7 +296,7 @@ router.post('/profile', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Phone must be an international number, e.g. +8801XXXXXXXXX.' });
   }
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-  const updated = db.updateProfile(req.user.id, {
+  const updated = await db.updateProfile(req.user.id, {
     name: b.name.trim(),
     photo,
     address: str(b.address, 300),
@@ -299,18 +311,18 @@ router.post('/profile', requireAuth, (req, res) => {
 });
 
 // ---------------------------------------------------------------- listings --
-router.get('/listings', (req, res) => {
-  const rows = db.searchApproved({
+router.get('/listings', async (req, res) => {
+  const rows = await db.searchApproved({
     q: req.query.q || '', category: req.query.category || '', type: req.query.type || '',
   });
   res.json({ listings: rows });
 });
 
-router.get('/listings/mine', requireAuth, (req, res) => {
-  res.json({ listings: db.listMine.all(req.user.id) });
+router.get('/listings/mine', requireAuth, async (req, res) => {
+  res.json({ listings: await db.listMine.all(req.user.id) });
 });
 
-router.post('/listings', requireAuth, (req, res) => {
+router.post('/listings', requireAuth, async (req, res) => {
   if (!requireVerified(req, res)) return;
   const b = req.body || {};
   if (b.type !== 'offer' && b.type !== 'request') {
@@ -325,14 +337,14 @@ router.post('/listings', requireAuth, (req, res) => {
   if (b.price !== undefined && b.price !== null && (typeof b.price !== 'number' || b.price < 0)) {
     return res.status(400).json({ error: 'Price must be a non-negative number.' });
   }
-  const settings = db.getSettings.get();
+  const settings = await db.getSettings.get();
   // Posting is FREE — no payment instructions, no fee. The listing still
   // starts 'pending' and goes live only after owner approval.
   // Unique payment code; retry on the (very unlikely) collision.
   let listing;
   for (let i = 0; i < 5; i++) {
     try {
-      listing = db.createListing({
+      listing = await db.createListing({
         user_id: req.user.id, type: b.type, category: b.category,
         title: b.title.trim(), description: (b.description || '').slice(0, 5000),
         quantity: String(b.quantity ?? '').slice(0, 100), unit: String(b.unit ?? '').slice(0, 50),
@@ -341,7 +353,7 @@ router.post('/listings', requireAuth, (req, res) => {
       });
       break;
     } catch (e) {
-      if (e && /UNIQUE constraint failed: listings.payment_code/.test(e.message)) continue;
+      if (e && (/UNIQUE constraint failed/.test(e.message || '') || e.code === 'SQLITE_CONSTRAINT_UNIQUE')) continue;
       throw e;
     }
   }
@@ -353,28 +365,28 @@ router.post('/listings', requireAuth, (req, res) => {
   });
 });
 
-router.post('/listings/:id/approve', requireAuth, requireOwner, (req, res) => {
-  const listing = db.getListingById.get(req.params.id);
+router.post('/listings/:id/approve', requireAuth, requireOwner, async (req, res) => {
+  const listing = await db.getListingById.get(req.params.id);
   if (!listing) return res.status(404).json({ error: 'Listing not found.' });
-  db.setListingStatus.run('approved', listing.id);
-  res.json({ listing: db.getListingById.get(listing.id) });
+  await db.setListingStatus.run('approved', listing.id);
+  res.json({ listing: await db.getListingById.get(listing.id) });
 });
 
-router.post('/listings/:id/reject', requireAuth, requireOwner, (req, res) => {
-  const listing = db.getListingById.get(req.params.id);
+router.post('/listings/:id/reject', requireAuth, requireOwner, async (req, res) => {
+  const listing = await db.getListingById.get(req.params.id);
   if (!listing) return res.status(404).json({ error: 'Listing not found.' });
-  db.setListingStatus.run('rejected', listing.id);
-  res.json({ listing: db.getListingById.get(listing.id) });
+  await db.setListingStatus.run('rejected', listing.id);
+  res.json({ listing: await db.getListingById.get(listing.id) });
 });
 
 // ---------------------------------------------------------------- bookings --
-router.post('/bookings', requireAuth, (req, res) => {
+router.post('/bookings', requireAuth, async (req, res) => {
   if (!requireVerified(req, res)) return;
   const { listing_id, kind } = req.body || {};
   if (kind !== 'chat' && kind !== 'video') {
     return res.status(400).json({ error: "Kind must be 'chat' or 'video'." });
   }
-  const listing = db.getListingById.get(listing_id);
+  const listing = await db.getListingById.get(listing_id);
   if (!listing) return res.status(404).json({ error: 'Listing not found.' });
   if (listing.status !== 'approved') {
     return res.status(400).json({ error: 'This listing is not approved yet, so it cannot be booked.' });
@@ -382,18 +394,18 @@ router.post('/bookings', requireAuth, (req, res) => {
   if (listing.user_id === req.user.id) {
     return res.status(400).json({ error: 'You cannot book your own listing.' });
   }
-  const settings = db.getSettings.get();
+  const settings = await db.getSettings.get();
   const fee_cents = kind === 'chat' ? settings.chat_fee_cents : settings.video_fee_cents;
   let booking;
   for (let i = 0; i < 5; i++) {
     try {
-      booking = db.createBooking({
+      booking = await db.createBooking({
         meeting_code: code('MTG'), listing_id: listing.id,
         buyer_id: req.user.id, seller_id: listing.user_id, kind, fee_cents,
       });
       break;
     } catch (e) {
-      if (e && /UNIQUE constraint failed: bookings.meeting_code/.test(e.message)) continue;
+      if (e && (/UNIQUE constraint failed/.test(e.message || '') || e.code === 'SQLITE_CONSTRAINT_UNIQUE')) continue;
       throw e;
     }
   }
@@ -406,12 +418,12 @@ router.post('/bookings', requireAuth, (req, res) => {
   });
 });
 
-router.get('/bookings/mine', requireAuth, (req, res) => {
-  res.json({ bookings: db.listBookingsForUser.all(req.user.id, req.user.id).map(bookingShape) });
+router.get('/bookings/mine', requireAuth, async (req, res) => {
+  res.json({ bookings: (await db.listBookingsForUser.all(req.user.id, req.user.id)).map(bookingShape) });
 });
 
-router.post('/bookings/:id/submit-payment', requireAuth, (req, res) => {
-  const booking = db.getBookingById.get(req.params.id);
+router.post('/bookings/:id/submit-payment', requireAuth, async (req, res) => {
+  const booking = await db.getBookingById.get(req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
   if (booking.buyer_id !== req.user.id) {
     return res.status(403).json({ error: 'Only the buyer of this booking can submit its payment.' });
@@ -423,38 +435,38 @@ router.post('/bookings/:id/submit-payment', requireAuth, (req, res) => {
   if (!isNonEmpty(transaction_id)) {
     return res.status(400).json({ error: 'transaction_id is required.' });
   }
-  db.setBookingPayment.run(transaction_id.trim().slice(0, 200), booking.id);
-  res.json({ booking: bookingShape(db.getBookingById.get(booking.id)) });
+  await db.setBookingPayment.run(transaction_id.trim().slice(0, 200), booking.id);
+  res.json({ booking: bookingShape(await db.getBookingById.get(booking.id)) });
 });
 
-router.post('/bookings/:id/confirm-payment', requireAuth, requireOwner, (req, res) => {
-  const booking = db.getBookingById.get(req.params.id);
+router.post('/bookings/:id/confirm-payment', requireAuth, requireOwner, async (req, res) => {
+  const booking = await db.getBookingById.get(req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
   if (booking.status !== 'payment_submitted') {
     return res.status(400).json({ error: `Only a payment_submitted booking can be confirmed (current: ${booking.status}).` });
   }
-  db.setBookingStatus.run('confirmed', booking.id);
+  await db.setBookingStatus.run('confirmed', booking.id);
   // A confirmed chat booking grants its first 5-message pack.
-  if (booking.kind === 'chat') db.grantMessages.run(db.MESSAGES_PER_PACK, booking.id);
-  res.json({ booking: bookingShape(db.getBookingById.get(booking.id)) });
+  if (booking.kind === 'chat') await db.grantMessages.run(db.MESSAGES_PER_PACK, booking.id);
+  res.json({ booking: bookingShape(await db.getBookingById.get(booking.id)) });
 });
 
-router.post('/bookings/:id/decline', requireAuth, requireOwner, (req, res) => {
-  const booking = db.getBookingById.get(req.params.id);
+router.post('/bookings/:id/decline', requireAuth, requireOwner, async (req, res) => {
+  const booking = await db.getBookingById.get(req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
   if (booking.status === 'confirmed') {
     return res.status(400).json({ error: 'A confirmed booking cannot be declined.' });
   }
-  db.setBookingStatus.run('declined', booking.id);
-  res.json({ booking: bookingShape(db.getBookingById.get(booking.id)) });
+  await db.setBookingStatus.run('declined', booking.id);
+  res.json({ booking: bookingShape(await db.getBookingById.get(booking.id)) });
 });
 
 // ------------------------------------------- chat message packs ($2 / 5) ---
 // Buy another 5-message pack for a confirmed chat booking. Same manual
 // payment flow as bookings: buyer pays by bKash/Rocket, submits the
 // transaction ID, owner confirms, and the room gets 5 more messages.
-router.post('/bookings/:id/buy-pack', requireAuth, (req, res) => {
-  const booking = db.getBookingById.get(req.params.id);
+router.post('/bookings/:id/buy-pack', requireAuth, async (req, res) => {
+  const booking = await db.getBookingById.get(req.params.id);
   if (!booking) return res.status(404).json({ error: 'Booking not found.' });
   if (booking.buyer_id !== req.user.id) {
     return res.status(403).json({ error: 'Only the buyer of this booking can buy a message pack.' });
@@ -465,12 +477,12 @@ router.post('/bookings/:id/buy-pack', requireAuth, (req, res) => {
   if (booking.status !== 'confirmed') {
     return res.status(400).json({ error: 'Buy a pack only after the booking is confirmed and the room is open.' });
   }
-  const settings = db.getSettings.get();
-  const pack = db.createPack({
+  const settings = await db.getSettings.get();
+  const pack = await db.createPack({
     booking_id: booking.id, buyer_id: req.user.id, fee_cents: settings.chat_fee_cents,
   });
   res.status(201).json({
-    pack: db.packShape(pack),
+    pack: await db.packShape(pack),
     fee_cents: settings.chat_fee_cents,
     messages_per_pack: db.MESSAGES_PER_PACK,
     ...paymentInstructions(settings, booking.meeting_code),
@@ -478,8 +490,8 @@ router.post('/bookings/:id/buy-pack', requireAuth, (req, res) => {
   });
 });
 
-router.post('/message-packs/:id/submit-payment', requireAuth, (req, res) => {
-  const pack = db.getPackById.get(req.params.id);
+router.post('/message-packs/:id/submit-payment', requireAuth, async (req, res) => {
+  const pack = await db.getPackById.get(req.params.id);
   if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
   if (pack.buyer_id !== req.user.id) {
     return res.status(403).json({ error: 'Only the buyer of this pack can submit its payment.' });
@@ -491,34 +503,34 @@ router.post('/message-packs/:id/submit-payment', requireAuth, (req, res) => {
   if (!isNonEmpty(transaction_id)) {
     return res.status(400).json({ error: 'transaction_id is required.' });
   }
-  db.setPackPayment.run(transaction_id.trim().slice(0, 200), pack.id);
-  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
+  await db.setPackPayment.run(transaction_id.trim().slice(0, 200), pack.id);
+  res.json({ pack: await db.packShape(await db.getPackById.get(pack.id)) });
 });
 
-router.post('/message-packs/:id/confirm-payment', requireAuth, requireOwner, (req, res) => {
-  const pack = db.getPackById.get(req.params.id);
+router.post('/message-packs/:id/confirm-payment', requireAuth, requireOwner, async (req, res) => {
+  const pack = await db.getPackById.get(req.params.id);
   if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
   if (pack.status !== 'payment_submitted') {
     return res.status(400).json({ error: `Only a payment_submitted pack can be confirmed (current: ${pack.status}).` });
   }
-  db.setPackStatus.run('confirmed', pack.id);
-  db.grantMessages.run(db.MESSAGES_PER_PACK, pack.booking_id);
-  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
+  await db.setPackStatus.run('confirmed', pack.id);
+  await db.grantMessages.run(db.MESSAGES_PER_PACK, pack.booking_id);
+  res.json({ pack: await db.packShape(await db.getPackById.get(pack.id)) });
 });
 
-router.post('/message-packs/:id/decline', requireAuth, requireOwner, (req, res) => {
-  const pack = db.getPackById.get(req.params.id);
+router.post('/message-packs/:id/decline', requireAuth, requireOwner, async (req, res) => {
+  const pack = await db.getPackById.get(req.params.id);
   if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
   if (pack.status === 'confirmed') {
     return res.status(400).json({ error: 'A confirmed pack cannot be declined.' });
   }
-  db.setPackStatus.run('declined', pack.id);
-  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
+  await db.setPackStatus.run('declined', pack.id);
+  res.json({ pack: await db.packShape(await db.getPackById.get(pack.id)) });
 });
 
 // ------------------------------------------------------- room / messages ---
-function loadBookingByCode(req, res) {
-  const booking = db.getBookingByCode.get(req.params.code);
+async function loadBookingByCode(req, res) {
+  const booking = await db.getBookingByCode.get(req.params.code);
   if (!booking) { res.status(404).json({ error: 'Meeting not found.' }); return null; }
   return booking;
 }
@@ -539,45 +551,50 @@ function requireConfirmed(booking, res) {
   return true;
 }
 
-router.get('/bookings/:code/room', requireAuth, (req, res) => {
-  const booking = loadBookingByCode(req, res);
+router.get('/bookings/:code/room', requireAuth, async (req, res) => {
+  const booking = await loadBookingByCode(req, res);
   if (!booking) return;
   if (!isParticipant(booking, req.user)) {
     return res.status(403).json({ error: 'You are not part of this meeting.' });
   }
   if (!requireConfirmed(booking, res)) return;
-  const listing = db.getListingById.get(booking.listing_id);
-  const packs = db.listPacksForBooking.all(booking.id);
+  const listingRow = await db.getListingById.get(booking.listing_id);
+  // m9 fix: never leak the listing's internal payment_code (or user_id)
+  // in the room response — strip them like the public endpoints do.
+  const listing = listingRow
+    ? (({ user_id, payment_code, ...rest }) => ({ ...rest, seller_id: user_id }))(listingRow)
+    : null;
+  const packs = await db.listPacksForBooking.all(booking.id);
   // If the buyer has a pack waiting for payment, hand them the instructions
   // again (they may have left before submitting the transaction ID).
   const pendingPack = packs.find((p) => p.status === 'pending_payment' && p.buyer_id === req.user.id);
   res.json({
     booking: bookingShape(booking), listing,
-    messages: db.listMessages.all(booking.id),
+    messages: await db.listMessages.all(booking.id),
     packs: packs.map(db.packShape),
     pack_payment: pendingPack
-      ? paymentInstructions(db.getSettings.get(), booking.meeting_code) : null,
+      ? paymentInstructions(await db.getSettings.get(), booking.meeting_code) : null,
   });
 });
 
-router.get('/bookings/:code/messages', requireAuth, (req, res) => {
-  const booking = loadBookingByCode(req, res);
+router.get('/bookings/:code/messages', requireAuth, async (req, res) => {
+  const booking = await loadBookingByCode(req, res);
   if (!booking) return;
   if (!isParticipant(booking, req.user)) {
     return res.status(403).json({ error: 'You are not part of this meeting.' });
   }
   if (!requireConfirmed(booking, res)) return;
   const since = parseInt(req.query.since || '0', 10) || 0;
-  const fresh = db.getBookingById.get(booking.id);
+  const fresh = await db.getBookingById.get(booking.id);
   res.json({
-    messages: db.listMessagesSince.all(booking.id, since),
+    messages: await db.listMessagesSince.all(booking.id, since),
     messages_remaining: fresh.kind === 'chat'
       ? Math.max(0, (fresh.msg_allowance || 0) - (fresh.msg_used || 0)) : null,
   });
 });
 
-router.post('/bookings/:code/messages', requireAuth, (req, res) => {
-  const booking = loadBookingByCode(req, res);
+router.post('/bookings/:code/messages', requireAuth, async (req, res) => {
+  const booking = await loadBookingByCode(req, res);
   if (!booking) return;
   if (!isParticipantOnly(booking, req.user)) {
     return res.status(403).json({ error: 'Only the buyer and seller of this meeting can send messages.' });
@@ -588,7 +605,7 @@ router.post('/bookings/:code/messages', requireAuth, (req, res) => {
   if (text.length > 5000) return res.status(400).json({ error: 'Message is too long (max 5000 characters).' });
   let message;
   try {
-    message = db.createMessageChecked(booking, req.user.id, text.trim());
+    message = await db.createMessageChecked(booking, req.user.id, text.trim());
   } catch (e) {
     if (e && e.code === 'PACK_EMPTY') {
       return res.status(402).json({ error: e.message, pack_empty: true });
@@ -598,8 +615,8 @@ router.post('/bookings/:code/messages', requireAuth, (req, res) => {
   res.status(201).json({ message });
 });
 
-router.post('/bookings/:code/signals', requireAuth, (req, res) => {
-  const booking = loadBookingByCode(req, res);
+router.post('/bookings/:code/signals', requireAuth, async (req, res) => {
+  const booking = await loadBookingByCode(req, res);
   if (!booking) return;
   if (!isParticipantOnly(booking, req.user)) {
     return res.status(403).json({ error: 'Only the buyer and seller of this meeting can send signals.' });
@@ -610,41 +627,41 @@ router.post('/bookings/:code/signals', requireAuth, (req, res) => {
   if (!['offer', 'answer', 'ice-candidate'].includes(type)) {
     return res.status(400).json({ error: "Signal type must be 'offer', 'answer' or 'ice-candidate'." });
   }
-  const row = db.createSignal(booking.id, req.user.id, type, data || {});
+  const row = await db.createSignal(booking.id, req.user.id, type, data || {});
   res.status(201).json({ signal: { ...row, data: JSON.parse(row.data) } });
 });
 
-router.get('/bookings/:code/signals', requireAuth, (req, res) => {
-  const booking = loadBookingByCode(req, res);
+router.get('/bookings/:code/signals', requireAuth, async (req, res) => {
+  const booking = await loadBookingByCode(req, res);
   if (!booking) return;
   if (!isParticipantOnly(booking, req.user)) {
     return res.status(403).json({ error: 'Only the buyer and seller of this meeting can read signals.' });
   }
   if (!requireConfirmed(booking, res)) return;
   const since = parseInt(req.query.since || '0', 10) || 0;
-  const rows = db.listSignalsSince.all(booking.id, since)
+  const rows = (await db.listSignalsSince.all(booking.id, since))
     .map((r) => ({ ...r, data: JSON.parse(r.data) }));
   res.json({ signals: rows });
 });
 
 // ---------------------------------------------------------------- settings --
-router.get('/settings', (_req, res) => {
-  res.json(db.publicSettings(db.getSettings.get()));
+router.get('/settings', async (_req, res) => {
+  res.json(await db.publicSettings(await db.getSettings.get()));
 });
 
-router.get('/admin/settings', requireAuth, requireOwner, (_req, res) => {
-  res.json(db.getSettings.get());
+router.get('/admin/settings', requireAuth, requireOwner, async (_req, res) => {
+  res.json(await db.getSettings.get());
 });
 
-router.put('/admin/settings', requireAuth, requireOwner, (req, res) => {
+router.put('/admin/settings', requireAuth, requireOwner, async (req, res) => {
   const b = req.body || {};
-  const cur = db.getSettings.get();
+  const cur = await db.getSettings.get();
   const intField = (v, fallback) => {
     const n = parseInt(v, 10);
     return Number.isFinite(n) && n >= 0 ? n : fallback;
   };
   const strField = (v, fallback) => (typeof v === 'string' ? v.slice(0, 2000) : fallback);
-  db.updateSettings.run(
+  await db.updateSettings.run(
     intField(b.post_fee_cents, cur.post_fee_cents),
     intField(b.chat_fee_cents, cur.chat_fee_cents),
     intField(b.video_fee_cents, cur.video_fee_cents),
@@ -653,30 +670,56 @@ router.put('/admin/settings', requireAuth, requireOwner, (req, res) => {
     strField(b.card_instructions, cur.card_instructions),
     strField(b.support_contact, cur.support_contact),
   );
-  res.json(db.getSettings.get());
+  res.json(await db.getSettings.get());
 });
 
-router.get('/admin/overview', requireAuth, requireOwner, (_req, res) => {
+router.get('/admin/overview', requireAuth, requireOwner, async (_req, res) => {
   const listings = Object.fromEntries(
-    db.countListingsByStatus.all().map((r) => [r.status, r.n]));
+    (await db.countListingsByStatus.all()).map((r) => [r.status, r.n]));
   const bookings = Object.fromEntries(
-    db.countBookingsByStatus.all().map((r) => [r.status, r.n]));
+    (await db.countBookingsByStatus.all()).map((r) => [r.status, r.n]));
   res.json({
-    users: db.countUsers.get().n,
+    users: (await db.countUsers.get()).n,
     listings: { pending: listings.pending || 0, approved: listings.approved || 0, rejected: listings.rejected || 0 },
     bookings: {
       pending_payment: bookings.pending_payment || 0,
       payment_submitted: bookings.payment_submitted || 0,
       confirmed: bookings.confirmed || 0, declined: bookings.declined || 0,
     },
-    pending_listings: db.listPending.all(),
-    bookings_awaiting_confirmation: db.listAwaitingConfirmation.all().map(bookingShape),
-    packs_awaiting_confirmation: db.listPacksAwaitingConfirmation.all().map(db.packShape),
+    pending_listings: await db.listPending.all(),
+    bookings_awaiting_confirmation: (await db.listAwaitingConfirmation.all()).map(bookingShape),
+    packs_awaiting_confirmation: (await db.listPacksAwaitingConfirmation.all()).map(db.packShape),
   });
 });
 
-router.get('/admin/bookings', requireAuth, requireOwner, (_req, res) => {
-  res.json({ bookings: db.listAllBookings.all().map(bookingShape) });
+router.get('/admin/bookings', requireAuth, requireOwner, async (_req, res) => {
+  res.json({ bookings: (await db.listAllBookings.all()).map(bookingShape) });
+});
+
+// ------------------------------------------------- owner manual verification --
+// C1 fix: until automatic email verification is configured (Gmail app
+// password), the owner can verify a user's email and/or phone with one
+// click, so nobody is permanently blocked from posting or booking.
+// This does NOT replace the automatic code paths (/verify/email/*,
+// /verify/phone/confirm) — those keep working as before.
+router.get('/admin/users', requireAuth, requireOwner, async (_req, res) => {
+  res.json({ users: await db.listAllUsers() });
+});
+
+router.post('/admin/users/:id/verify', requireAuth, requireOwner, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid user id.' });
+  const row = await db.getUserById.get(id);
+  if (!row) return res.status(404).json({ error: 'User not found.' });
+  const b = req.body || {};
+  const wantEmail = b.email === true;
+  const wantPhone = b.phone === true;
+  if (!wantEmail && !wantPhone) {
+    return res.status(400).json({ error: 'Nothing to verify — pass { "email": true } and/or { "phone": true }.' });
+  }
+  if (wantEmail) await db.setEmailVerified(id);
+  if (wantPhone) await db.setPhoneVerified(id);
+  res.json({ user: await db.publicUser(await db.getUserById.get(id)) });
 });
 
 module.exports = router;

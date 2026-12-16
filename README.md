@@ -5,11 +5,13 @@ export marketplace (Bangladeshi sellers + foreign buyers: post offers, book a
 chat/video meeting, pay manually via bKash/Rocket, owner confirms, then chat
 and WebRTC video open).
 
-Stack: **Node.js 24, Express, better-sqlite3** (synchronous SQLite). No other
-heavy dependencies. All SQL lives in `src/db.js` so storage can later move to
-Turso/libsql with minimal change. The server also serves the frontend
-statically from `public/` (built by a separate agent — this repo only owns the
-backend plus a placeholder if `public/` is absent).
+Stack: **Node.js 24, Express, better-sqlite3** (synchronous SQLite) by
+default, or **Turso/libsql** (`@libsql/client`) when `TURSO_DATABASE_URL`
+and `TURSO_AUTH_TOKEN` are set. No other heavy dependencies. All SQL lives
+in `src/db.js` (one async data-access API over both backends). The server
+also serves the frontend statically from `public/` (built by a separate
+agent — this repo only owns the backend plus a placeholder if `public/` is
+absent).
 
 ## Run locally
 
@@ -28,6 +30,9 @@ seeds the settings row, and bootstraps the owner account (see below).
 |---|---|---|
 | `PORT` | `3000` | Port to listen on |
 | `DATABASE_URL` or `DB_PATH` | `./data/ksp.db` | SQLite file path (`file:` prefix accepted) |
+| `TURSO_DATABASE_URL` | *(unset = local SQLite)* | Turso libsql URL, e.g. `libsql://<db>-<user>.turso.io` — set this to use Turso instead of the local file |
+| `TURSO_AUTH_TOKEN` | *(required with Turso)* | Turso auth token (secret) — not needed for `file:` URLs used in local testing |
+| `SUPPORT_CONTACT` | *(empty)* | Support contact shown on the Support/Policy pages (e.g. `✉️mdksp42@gmail.com 📞 01766497853`). Seeds the setting only when the stored value is empty, so a redeploy/restart never wipes it; the owner panel's saved value always wins |
 | `OWNER_EMAIL` | `mdksp42@gmail.com` | Owner account email (first start only) |
 | `OWNER_PASSWORD` | *(generated)* | Owner account password (first start only) |
 
@@ -105,10 +110,10 @@ before first deploy (otherwise a random owner password is generated and
 printed in the deploy logs — check them once, then save it).
 
 > **Ephemeral disk warning:** Render's free tier has no persistent disk —
-> `data/ksp.db` resets on every redeploy/restart. That is fine for a first
-> launch, but for real use attach a Render persistent disk (paid) or move the
-> database to the **Turso free tier** (libsql) — the recommended next step.
-> All SQL is isolated in `src/db.js`, so that migration touches one module.
+> `data/ksp.db` resets on every redeploy/restart. For real use, set
+> `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (see
+> `SETUP-VERIFICATION.md` — Turso free tier) so data survives restarts;
+> a paid Render persistent disk is the alternative.
 
 ## Project layout
 
