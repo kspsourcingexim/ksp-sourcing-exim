@@ -28,15 +28,16 @@ const I18N = {
     auth_free: 'Account is free. No card number, PIN or OTP is ever asked for.',
     hero_title: 'Bangladesh export marketplace',
     hero_sub: 'Bangladeshi sellers meet foreign buyers. Post offers, chat, and video call — with the owner confirming every payment.',
-    hero_cta_market: 'Browse the market', hero_cta_post: 'Post a listing — $1',
+    hero_cta_market: 'Browse the market', hero_cta_post: 'Post a listing — Free',
     cats_title: 'Browse by category',
     how_title: 'How it works', how_1: 'Create a free account as a seller or buyer.',
-    how_2: 'Post an offer or a buy request for $1. The owner approves it before it goes live.',
-    how_3: 'Book a chat ($2) or a video call ($5). Pay by bKash or Rocket — the owner confirms your payment.',
+    how_2: 'Post an offer or a buy request for free. The owner approves it before it goes live.',
+    how_3: 'Book a chat ($2 for 5 messages) or a video call ($5). Pay by bKash or Rocket — the owner confirms your payment.',
     how_4: 'Chat and video call in the deal room. No time limit on video calls.',
     price_title: 'Simple pricing', price_free: 'Free account', price_free_d: 'Sign up costs nothing.',
-    price_post: '$1 per post', price_post_d: 'One offer or buy request, live after owner approval.',
-    price_chat: '$2 chat', price_chat_d: 'Text chat with a seller or buyer in a deal room.',
+    price_post: 'Free post', price_post_d: 'One offer or buy request, free — live after owner approval.',
+    price_chat: '$2 per 5 messages', price_chat_d: 'Text chat with a seller or buyer in a deal room. $2 buys 5 messages; buy another pack when they run out.',
+    price_chat_per: 'per 5 messages',
     price_video: '$5 video call', price_video_d: 'Video call — no time limit. Talk as long as you want.',
     trust_title: 'Trade with confidence',
     trust_1: 'The owner approves every post before it goes live.',
@@ -47,12 +48,18 @@ const I18N = {
     market_type_all: 'Offers & requests', market_type_offer: 'Offers', market_type_request: 'Buy requests',
     no_listings: 'No listings yet. Be the first to post one!',
     offer: 'Offer', request: 'Buy request', qty: 'Quantity', price: 'Price',
-    book_chat: 'Book chat ($2)', book_video: 'Book video call ($5)', login_needed: 'Please log in first.',
-    post_title: 'Post a listing', post_fee_note: 'Post fee: $1 — your post stays “Waiting for approval” until the owner approves it.',
+    book_chat: 'Book chat ($2 · 5 msgs)', book_video: 'Book video call ($5)', login_needed: 'Please log in first.',
+    post_title: 'Post a listing', post_fee_note: 'Posting is free — your post stays “Waiting for approval” until the owner approves it.',
     f_type: 'Type', f_category: 'Category', f_title: 'Title', f_desc: 'Description',
     f_qty: 'Quantity', f_unit: 'Unit', f_price: 'Price', f_currency: 'Currency',
-    submit_post: 'Submit listing ($1)', post_created: 'Listing submitted!',
-    post_created_d: 'Your post is “Waiting for approval”. Pay the $1 fee with the instructions below and send your transaction ID — the owner will approve it after confirming payment.',
+    submit_post: 'Submit listing', post_created: 'Listing submitted!',
+    post_created_d: 'Your post is “Waiting for approval”. The owner will approve it and it will go live in the market.',
+    chat_pack_note: '$2 buys 5 messages in this deal room.',
+    msgs_left: 'Messages left', msgs_unlimited: 'Unlimited messages',
+    buy_pack: 'Buy 5 more messages ($2)', pack_title: 'Message pack',
+    pack_created_d: 'Pack requested! Pay $2 with the instructions below and send your transaction ID — the owner will confirm it and the room gets 5 more messages.',
+    pack_used_up: 'You have used all 5 messages in this pack. Buy another $2 pack to send 5 more messages.',
+    pack_pending: 'Pack payment submitted — waiting for owner confirmation.',
     pay_code: 'Payment code', pay_instructions: 'Payment instructions',
     myposts_title: 'My posts', status_waiting: 'Waiting for approval', status_live: 'Live', status_rejected: 'Rejected',
     no_myposts: 'You have no posts yet.',
@@ -71,7 +78,7 @@ const I18N = {
     docs_title: 'Export document checklist', docs_sub: 'Tick off the documents you need for an export shipment.',
     docs_disclaimer: 'This is a guideline only. Final shipment and customs terms must be verified — port charges, freight rates, HS code and country rules vary.',
     policy_title: 'Policy', policy_privacy: 'Privacy', policy_privacy_d: 'Your account details are used only to run this marketplace — to show your listings, run bookings and contact you about them. We do not sell your data.',
-    policy_refund: 'Refund policy', policy_refund_d: 'Fees are for the service — post, chat and video fees are non-refundable once the service is delivered. If payment is still pending, no service has been delivered yet.',
+    policy_refund: 'Refund policy', policy_refund_d: 'Fees are for the service — chat and video fees are non-refundable once the service is delivered. Posting is free. If payment is still pending, no service has been delivered yet.',
     policy_verify: 'Verification policy', policy_verify_d: 'The owner approves every post before it goes live, and confirms every payment before chat or video opens.',
     support_title: 'Support', support_none: 'Contact the owner through the platform — support contact will be published here once the owner adds it.',
     support_contact: 'Support contact',
@@ -79,7 +86,8 @@ const I18N = {
     owner_pending: 'Pending posts', owner_bookings: 'Bookings', owner_settings: 'Fee & payment settings',
     owner_no_pending: 'No pending posts.', owner_no_bookings: 'No bookings yet.',
     approve: 'Approve', reject: 'Reject', confirm_pay: 'Confirm payment',
-    s_post_fee: 'Post fee (cents)', s_chat_fee: 'Chat fee (cents)', s_video_fee: 'Video fee (cents)',
+    owner_packs: 'Message packs awaiting confirmation', owner_no_packs: 'No message packs awaiting confirmation.',
+    s_chat_fee: 'Chat fee — $2 per 5-message pack (cents)', s_video_fee: 'Video fee (cents)',
     s_bkash: 'bKash instructions', s_rocket: 'Rocket instructions', s_card: 'Card instructions', s_support: 'Support contact',
     save_settings: 'Save settings', settings_saved: 'Settings saved.',
     overview: 'Overview', ov_users: 'Users', ov_listings: 'Listings', ov_bookings: 'Bookings', ov_pending: 'Pending posts',
@@ -97,15 +105,16 @@ const I18N = {
     auth_free: 'অ্যাকাউন্ট সম্পূর্ণ ফ্রি। কার্ড নম্বর, পিন বা ওটিপি কখনো চাওয়া হয় না।',
     hero_title: 'বাংলাদেশ এক্সপোর্ট মার্কেটপ্লেস',
     hero_sub: 'বাংলাদেশি বিক্রেতারা বিদেশি ক্রেতাদের সাথে মিলিত হন। অফার দিন, চ্যাট করুন, ভিডিও কল করুন — প্রতিটি পেমেন্ট মালিক যাচাই করেন।',
-    hero_cta_market: 'বাজার দেখুন', hero_cta_post: 'বিজ্ঞাপন দিন — $১',
+    hero_cta_market: 'বাজার দেখুন', hero_cta_post: 'বিজ্ঞাপন দিন — ফ্রি',
     cats_title: 'ক্যাটাগরি অনুযায়ী দেখুন',
     how_title: 'কীভাবে কাজ করে', how_1: 'বিক্রেতা বা ক্রেতা হিসেবে ফ্রি অ্যাকাউন্ট খুলুন।',
-    how_2: '$১ দিয়ে অফার বা কেনার অনুরোধ পোস্ট করুন। মালিক অনুমোদন দিলে তা লাইভ হবে।',
-    how_3: 'চ্যাট ($২) বা ভিডিও কল ($৫) বুক করুন। বিকাশ বা রকেটে পেমেন্ট করুন — মালিক পেমেন্ট নিশ্চিত করবেন।',
+    how_2: 'বিনামূল্যে অফার বা কেনার অনুরোধ পোস্ট করুন। মালিক অনুমোদন দিলে তা লাইভ হবে।',
+    how_3: 'চ্যাট ($২ — ৫ মেসেজ) বা ভিডিও কল ($৫) বুক করুন। বিকাশ বা রকেটে পেমেন্ট করুন — মালিক পেমেন্ট নিশ্চিত করবেন।',
     how_4: 'ডিল রুমে চ্যাট ও ভিডিও কল করুন। ভিডিও কলে কোনো সময়সীমা নেই।',
     price_title: 'সহজ মূল্য', price_free: 'ফ্রি অ্যাকাউন্ট', price_free_d: 'সাইন আপ সম্পূর্ণ বিনামূল্যে।',
-    price_post: 'প্রতি পোস্ট $১', price_post_d: 'একটি অফার বা কেনার অনুরোধ, মালিকের অনুমোদনের পর লাইভ।',
-    price_chat: '$২ চ্যাট', price_chat_d: 'ডিল রুমে বিক্রেতা বা ক্রেতার সাথে টেক্সট চ্যাট।',
+    price_post: 'ফ্রি পোস্ট', price_post_d: 'একটি অফার বা কেনার অনুরোধ, বিনামূল্যে — মালিকের অনুমোদনের পর লাইভ।',
+    price_chat: '$২ — ৫ মেসেজ', price_chat_d: 'ডিল রুমে বিক্রেতা বা ক্রেতার সাথে টেক্সট চ্যাট। $২-এ ৫টি মেসেজ; শেষ হলে আরেকটি প্যাক কিনুন।',
+    price_chat_per: '৫ মেসেজের জন্য',
     price_video: '$৫ ভিডিও কল', price_video_d: 'ভিডিও কল — কোনো সময়সীমা নেই। যতক্ষণ খুশি কথা বলুন।',
     trust_title: 'নিশ্চিন্তে ব্যবসা করুন',
     trust_1: 'প্রতিটি পোস্ট লাইভ হওয়ার আগে মালিক অনুমোদন করেন।',
@@ -116,12 +125,18 @@ const I18N = {
     market_type_all: 'অফার ও অনুরোধ', market_type_offer: 'অফার', market_type_request: 'কেনার অনুরোধ',
     no_listings: 'এখনো কোনো বিজ্ঞাপন নেই। প্রথম পোস্টটি আপনিই দিন!',
     offer: 'অফার', request: 'কেনার অনুরোধ', qty: 'পরিমাণ', price: 'মূল্য',
-    book_chat: 'চ্যাট বুক করুন ($২)', book_video: 'ভিডিও কল বুক করুন ($৫)', login_needed: 'প্রথমে লগ ইন করুন।',
-    post_title: 'বিজ্ঞাপন দিন', post_fee_note: 'পোস্ট ফি: $১ — মালিক অনুমোদন না দেওয়া পর্যন্ত আপনার পোস্ট “অনুমোদনের অপেক্ষায়” থাকবে।',
+    book_chat: 'চ্যাট বুক করুন ($২ · ৫ মেসেজ)', book_video: 'ভিডিও কল বুক করুন ($৫)', login_needed: 'প্রথমে লগ ইন করুন।',
+    post_title: 'বিজ্ঞাপন দিন', post_fee_note: 'পোস্ট করা সম্পূর্ণ ফ্রি — মালিক অনুমোদন না দেওয়া পর্যন্ত আপনার পোস্ট “অনুমোদনের অপেক্ষায়” থাকবে।',
     f_type: 'ধরন', f_category: 'ক্যাটাগরি', f_title: 'শিরোনাম', f_desc: 'বিবরণ',
     f_qty: 'পরিমাণ', f_unit: 'একক', f_price: 'মূল্য', f_currency: 'মুদ্রা',
-    submit_post: 'বিজ্ঞাপন জমা দিন ($১)', post_created: 'বিজ্ঞাপন জমা হয়েছে!',
-    post_created_d: 'আপনার পোস্ট “অনুমোদনের অপেক্ষায়” আছে। নিচের নির্দেশনা অনুযায়ী $১ ফি পাঠিয়ে ট্রানজাকশন আইডি দিন — পেমেন্ট নিশ্চিত হলে মালিক এটি অনুমোদন করবেন।',
+    submit_post: 'বিজ্ঞাপন জমা দিন', post_created: 'বিজ্ঞাপন জমা হয়েছে!',
+    post_created_d: 'আপনার পোস্ট “অনুমোদনের অপেক্ষায়” আছে। মালিক অনুমোদন দিলে এটি বাজারে লাইভ হবে।',
+    chat_pack_note: '$২-এ এই ডিল রুমে ৫টি মেসেজ পাবেন।',
+    msgs_left: 'মেসেজ বাকি আছে', msgs_unlimited: 'আনলিমিটেড মেসেজ',
+    buy_pack: 'আরও ৫টি মেসেজ কিনুন ($২)', pack_title: 'মেসেজ প্যাক',
+    pack_created_d: 'প্যাক চাওয়া হয়েছে! নিচের নির্দেশনা অনুযায়ী $২ পাঠিয়ে ট্রানজাকশন আইডি দিন — মালিক নিশ্চিত করলে রুমে আরও ৫টি মেসেজ পাবেন।',
+    pack_used_up: 'এই প্যাকের ৫টি মেসেজ শেষ হয়ে গেছে। আরও ৫টি মেসেজ পাঠাতে আরেকটি $২ প্যাক কিনুন।',
+    pack_pending: 'প্যাকের পেমেন্ট জমা হয়েছে — মালিকের নিশ্চিতকরণের অপেক্ষায়।',
     pay_code: 'পেমেন্ট কোড', pay_instructions: 'পেমেন্ট নির্দেশনা',
     myposts_title: 'আমার পোস্ট', status_waiting: 'অনুমোদনের অপেক্ষায়', status_live: 'লাইভ', status_rejected: 'বাতিল',
     no_myposts: 'আপনার কোনো পোস্ট নেই।',
@@ -140,7 +155,7 @@ const I18N = {
     docs_title: 'এক্সপোর্ট ডকুমেন্ট চেকলিস্ট', docs_sub: 'এক্সপোর্ট শিপমেন্টের জন্য প্রয়োজনীয় ডকুমেন্টগুলো টিক দিন।',
     docs_disclaimer: 'এটি শুধুমাত্র একটি নির্দেশিকা। চূড়ান্ত শিপমেন্ট ও কাস্টমস শর্ত যাচাই করতে হবে — বন্দর চার্জ, ফ্রেইট রেট, HS কোড ও দেশের নিয়ম ভিন্ন হতে পারে।',
     policy_title: 'নীতিমালা', policy_privacy: 'গোপনীয়তা', policy_privacy_d: 'আপনার অ্যাকাউন্টের তথ্য শুধু এই মার্কেটপ্লেস চালাতে ব্যবহার করা হয় — আপনার বিজ্ঞাপন দেখাতে, বুকিং পরিচালনা করতে ও এ বিষয়ে যোগাযোগ করতে। আমরা আপনার তথ্য বিক্রি করি না।',
-    policy_refund: 'রিফান্ড নীতিমালা', policy_refund_d: 'ফি সেবার জন্য — পোস্ট, চ্যাট ও ভিডিও ফি সেবা দেওয়ার পর ফেরতযোগ্য নয়। পেমেন্ট এখনো অপেক্ষমাণ থাকলে কোনো সেবা দেওয়া হয়নি।',
+    policy_refund: 'রিফান্ড নীতিমালা', policy_refund_d: 'ফি সেবার জন্য — চ্যাট ও ভিডিও ফি সেবা দেওয়ার পর ফেরতযোগ্য নয়। পোস্ট করা ফ্রি। পেমেন্ট এখনো অপেক্ষমাণ থাকলে কোনো সেবা দেওয়া হয়নি।',
     policy_verify: 'যাচাই নীতিমালা', policy_verify_d: 'মালিক প্রতিটি পোস্ট লাইভ হওয়ার আগে অনুমোদন করেন এবং চ্যাট বা ভিডিও খোলার আগে প্রতিটি পেমেন্ট নিশ্চিত করেন।',
     support_title: 'সহায়তা', support_none: 'প্ল্যাটফর্মের মাধ্যমে মালিকের সাথে যোগাযোগ করুন — মালিক যোগ করলে সহায়তার যোগাযোগ এখানে প্রকাশ করা হবে।',
     support_contact: 'সহায়তার যোগাযোগ',
@@ -148,7 +163,8 @@ const I18N = {
     owner_pending: 'অপেক্ষমাণ পোস্ট', owner_bookings: 'বুকিং', owner_settings: 'ফি ও পেমেন্ট সেটিংস',
     owner_no_pending: 'কোনো অপেক্ষমাণ পোস্ট নেই।', owner_no_bookings: 'এখনো কোনো বুকিং নেই।',
     approve: 'অনুমোদন', reject: 'বাতিল', confirm_pay: 'পেমেন্ট নিশ্চিত করুন',
-    s_post_fee: 'পোস্ট ফি (সেন্ট)', s_chat_fee: 'চ্যাট ফি (সেন্ট)', s_video_fee: 'ভিডিও ফি (সেন্ট)',
+    owner_packs: 'নিশ্চিতকরণের অপেক্ষায় থাকা মেসেজ প্যাক', owner_no_packs: 'নিশ্চিতকরণের অপেক্ষায় কোনো মেসেজ প্যাক নেই।',
+    s_chat_fee: 'চ্যাট ফি — ৫ মেসেজের প্যাক প্রতি $২ (সেন্ট)', s_video_fee: 'ভিডিও ফি (সেন্ট)',
     s_bkash: 'বিকাশ নির্দেশনা', s_rocket: 'রকেট নির্দেশনা', s_card: 'কার্ড নির্দেশনা', s_support: 'সহায়তার যোগাযোগ',
     save_settings: 'সেটিংস সংরক্ষণ করুন', settings_saved: 'সেটিংস সংরক্ষিত হয়েছে।',
     overview: 'সারসংক্ষেপ', ov_users: 'ব্যবহারকারী', ov_listings: 'বিজ্ঞাপন', ov_bookings: 'বুকিং', ov_pending: 'অপেক্ষমাণ পোস্ট',
@@ -289,8 +305,8 @@ function viewHome() {
   </div></section>
   <section class="section"><h2>${esc(t('price_title'))}</h2><div class="grid grid-4">
     <div class="card price-card"><div class="price">${esc(t('price_free'))}</div><p>${esc(t('price_free_d'))}</p></div>
-    <div class="card price-card"><div class="price">$1 <small>/ ${esc(t('nav_post'))}</small></div><p>${esc(t('price_post_d'))}</p></div>
-    <div class="card price-card"><div class="price">$2 <small>/ chat</small></div><p>${esc(t('price_chat_d'))}</p></div>
+    <div class="card price-card"><div class="price">${esc(t('price_post'))}</div><p>${esc(t('price_post_d'))}</p></div>
+    <div class="card price-card"><div class="price">$2 <small>/ ${esc(t('price_chat_per'))}</small></div><p>${esc(t('price_chat_d'))}</p></div>
     <div class="card price-card"><div class="price">$5 <small>/ video</small></div><p>${esc(t('price_video_d'))}</p></div>
   </div></section>
   <section class="section"><h2>${esc(t('trust_title'))}</h2><div class="card">
@@ -380,6 +396,7 @@ function bookingCard(b) {
     <div class="listing-meta"><span class="badge">${esc(b.kind || '')}</span>${bookingStatusBadge(b)}
     <span class="muted small">${esc(b.listing_title || '')}</span></div>
     <p><strong>${esc(t('meeting_code'))}:</strong> <span class="mono">${esc(code)}</span> · ${esc(t('price'))}: ${esc(money(b.fee_cents))}</p>
+    ${b.kind === 'chat' && b.messages_remaining != null ? `<p class="muted small">${esc(t('msgs_left'))}: <strong>${esc(b.messages_remaining)}</strong></p>` : ''}
     ${code ? `<p><a class="btn btn-sm" href="#/deal/${encodeURIComponent(code)}">${esc(t('deal_title'))}</a></p>` : ''}
     ${!confirmed ? `<div class="field"><label>${esc(t('txn_label'))}</label>
       <div class="chat-form"><input type="text" data-txn="${b.id}" placeholder="TrxID"><button class="btn btn-sm btn-primary" data-txn-btn="${b.id}">${esc(t('txn_btn'))}</button></div></div>` : ''}
@@ -411,6 +428,7 @@ async function bookListing(listingId, kind) {
     showMsg(t('bookings_title'),
       `<p><strong>${esc(t('meeting_code'))}:</strong> <span class="mono">${esc(code)}</span></p>
        <p>${esc(t('price'))}: ${esc(money(booking.fee_cents))} · ${bookingStatusBadge(booking)}</p>
+       ${booking.kind === 'chat' ? `<p class="muted">${esc(t('chat_pack_note'))}</p>` : ''}
        ${payBoxHTML(instr, code)}
        <div class="field"><label>${esc(t('txn_label'))}</label>
        <div class="chat-form"><input id="txnInput" type="text"><button class="btn btn-primary" id="txnSubmit">${esc(t('txn_btn'))}</button></div></div>
@@ -476,12 +494,9 @@ function viewPost() {
     try {
       const res = await api('/api/listings', { method: 'POST', body: JSON.stringify(body) });
       const listing = res.listing || res;
-      const instr = payText(res);
-      const code = res.payment_code || listing.payment_code || '';
       document.getElementById('postResult').innerHTML =
         `<div class="card"><h2>${esc(t('post_created'))}</h2><p>${esc(t('post_created_d'))}</p>
-         <p><span class="badge badge-waiting">${esc(t('status_waiting'))}</span> <strong>${esc(listing.title || '')}</strong></p>
-         ${payBoxHTML(instr, code)}</div>`;
+         <p><span class="badge badge-waiting">${esc(t('status_waiting'))}</span> <strong>${esc(listing.title || '')}</strong></p></div>`;
       document.getElementById('postForm').reset();
       document.getElementById('postResult').scrollIntoView({ behavior: 'smooth' });
     } catch (e2) { errEl.textContent = e2.message; errEl.classList.remove('hidden'); }
@@ -571,9 +586,9 @@ async function viewOwner() {
   app.innerHTML = `<h1>${esc(t('owner_title'))}</h1><div id="ovBox"><p class="muted">${esc(t('loading'))}</p></div>
   <div class="section"><h2>${esc(t('owner_pending'))}</h2><div id="ovPending"></div></div>
   <div class="section"><h2>${esc(t('owner_bookings'))}</h2><div id="ovBookings"></div></div>
+  <div class="section"><h2>${esc(t('owner_packs'))}</h2><div id="ovPacks"></div></div>
   <div class="section"><h2>${esc(t('owner_settings'))}</h2><div class="card"><form id="ovForm">
     <div class="form-row">
-      <div class="field"><label for="sPost">${esc(t('s_post_fee'))}</label><input id="sPost" type="number" min="0"></div>
       <div class="field"><label for="sChat">${esc(t('s_chat_fee'))}</label><input id="sChat" type="number" min="0"></div>
       <div class="field"><label for="sVideo">${esc(t('s_video_fee'))}</label><input id="sVideo" type="number" min="0"></div>
     </div>
@@ -638,9 +653,28 @@ async function viewOwner() {
   } catch (e) { document.getElementById('ovBookings').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 
   try {
+    const res = await api('/api/admin/overview');
+    const items = res.packs_awaiting_confirmation || [];
+    const box = document.getElementById('ovPacks');
+    box.innerHTML = items.length ? items.map((p) => `<article class="card">
+      <p><strong>${esc(t('pack_title'))} #${esc(p.id)}</strong> · ${esc(money(p.fee_cents))} · ${esc(t('st_submitted'))}</p>
+      <p class="muted small">${esc(t('txn_label'))}: <span class="mono">${esc(p.transaction_id || '—')}</span></p>
+      <div class="listing-actions">
+        <button class="btn btn-sm btn-primary" data-pack-confirm="${p.id}">${esc(t('confirm_pay'))}</button>
+        <button class="btn btn-sm btn-danger" data-pack-reject="${p.id}">${esc(t('reject'))}</button>
+      </div></article>`).join('')
+      : `<p class="muted">${esc(t('owner_no_packs'))}</p>`;
+    box.querySelectorAll('[data-pack-confirm]').forEach((b) => b.addEventListener('click', async () => {
+      await api(`/api/message-packs/${b.dataset.packConfirm}/confirm-payment`, { method: 'POST' }); toast(t('st_confirmed')); route();
+    }));
+    box.querySelectorAll('[data-pack-reject]').forEach((b) => b.addEventListener('click', async () => {
+      await api(`/api/message-packs/${b.dataset.packReject}/decline`, { method: 'POST' }); toast(t('reject')); route();
+    }));
+  } catch (e) { document.getElementById('ovPacks').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+
+  try {
     const s = await api('/api/admin/settings');
     const st = s.settings || s;
-    document.getElementById('sPost').value = st.post_fee_cents ?? '';
     document.getElementById('sChat').value = st.chat_fee_cents ?? '';
     document.getElementById('sVideo').value = st.video_fee_cents ?? '';
     document.getElementById('sBkash').value = st.bkash_instructions || '';
@@ -651,7 +685,6 @@ async function viewOwner() {
   document.getElementById('ovForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const body = {
-      post_fee_cents: Number(document.getElementById('sPost').value || 0),
       chat_fee_cents: Number(document.getElementById('sChat').value || 0),
       video_fee_cents: Number(document.getElementById('sVideo').value || 0),
       bkash_instructions: document.getElementById('sBkash').value,
@@ -671,11 +704,13 @@ async function viewOwner() {
 async function viewDeal(code) {
   app.innerHTML = `<h1>${esc(t('deal_title'))} — <span class="mono">${esc(code)}</span></h1>
   <div id="dealBox"><p class="muted">${esc(t('loading'))}</p></div>`;
-  let booking = null, roomListing = null;
+  let booking = null, roomListing = null, roomPacks = [], roomPackPayment = null;
   try {
     const res = await api(`/api/bookings/${encodeURIComponent(code)}/room`);
     booking = res.booking || res;
     roomListing = res.listing || null;
+    roomPacks = res.packs || [];
+    roomPackPayment = res.pack_payment || null;
   } catch (e) {
     const locked = e.status === 403;
     document.getElementById('dealBox').innerHTML = locked
@@ -697,6 +732,8 @@ async function viewDeal(code) {
   const confirmed = (booking.payment_status || booking.status) === 'confirmed';
   app.querySelector('#dealBox').innerHTML = `
     <p>${bookingStatusBadge(booking)} <span class="muted">${esc(booking.kind || '')} · ${esc((roomListing && roomListing.title) || booking.listing_title || '')}</span></p>
+    <p id="msgsLine"></p>
+    <div id="packArea"></div>
     ${confirmed ? '' : `<div class="locked-note"><strong>${esc(t('deal_locked'))}</strong></div>`}
     <div class="video-grid">
       <div class="video-box"><video id="localVideo" autoplay muted playsinline></video><span class="vid-label">You</span></div>
@@ -709,6 +746,81 @@ async function viewDeal(code) {
       <button class="btn btn-primary" type="submit" ${confirmed ? '' : 'disabled'}>${esc(t('deal_send'))}</button>
     </form>`;
   if (!confirmed) return;
+
+  // --- Chat message packs ($2 = 5 messages, chat rooms only) ---
+  let packs = roomPacks;
+  let packPayment = roomPackPayment;
+  let remaining = booking.messages_remaining; // null for video (unlimited)
+  const isBuyer = user && booking.buyer_id === user.id;
+
+  function msgsLineHTML() {
+    if (booking.kind !== 'chat') return `<span class="badge">${esc(t('msgs_unlimited'))}</span>`;
+    return `<span class="badge">${esc(t('msgs_left'))}: <strong>${esc(remaining ?? 0)}</strong> / 5</span>`;
+  }
+  function updateMsgsLine() {
+    const el = document.getElementById('msgsLine');
+    if (el) el.innerHTML = msgsLineHTML();
+  }
+  async function refreshRoomState() {
+    try {
+      const r = await api(`/api/bookings/${encodeURIComponent(code)}/room`);
+      booking = r.booking || r;
+      packs = r.packs || [];
+      packPayment = r.pack_payment || null;
+      remaining = booking.messages_remaining;
+      updateMsgsLine(); renderPackArea();
+    } catch (e) { /* non-fatal */ }
+  }
+  function bindPackTxn(packId) {
+    const btn = document.getElementById('packTxnBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const trx = document.getElementById('packTxn').value.trim();
+      if (!trx) return;
+      try {
+        await api(`/api/message-packs/${packId}/submit-payment`, { method: 'POST', body: JSON.stringify({ transaction_id: trx }) });
+        toast(t('txn_done')); await refreshRoomState();
+      } catch (e) { toast(e.message); }
+    });
+  }
+  function renderPackArea() {
+    const area = document.getElementById('packArea');
+    if (!area) return;
+    if (booking.kind !== 'chat' || !isBuyer) { area.innerHTML = ''; return; }
+    const pendingPay = packs.find((p) => p.status === 'pending_payment');
+    const submitted = packs.find((p) => p.status === 'payment_submitted');
+    if (remaining > 0 && !pendingPay && !submitted) { area.innerHTML = ''; return; }
+    if (submitted) {
+      area.innerHTML = `<div class="card"><p>${esc(t('pack_pending'))}</p></div>`;
+      return;
+    }
+    if (pendingPay) {
+      const instr = packPayment ? payText(packPayment) : '';
+      area.innerHTML = `<div class="card"><h3>${esc(t('pack_title'))}</h3><p>${esc(t('pack_created_d'))}</p>
+        ${instr ? payBoxHTML(instr, booking.meeting_code) : ''}
+        <div class="field"><label>${esc(t('txn_label'))}</label>
+        <div class="chat-form"><input id="packTxn" type="text"><button class="btn btn-primary" id="packTxnBtn">${esc(t('txn_btn'))}</button></div></div></div>`;
+      bindPackTxn(pendingPay.id);
+      return;
+    }
+    // Pack used up and no pack in flight: offer to buy one.
+    area.innerHTML = `<div class="card"><p><strong>${esc(t('pack_used_up'))}</strong></p>
+      <button class="btn btn-primary" id="buyPackBtn">${esc(t('buy_pack'))}</button>
+      <div id="packPayBox"></div></div>`;
+    document.getElementById('buyPackBtn').addEventListener('click', async () => {
+      try {
+        const r = await api(`/api/bookings/${booking.id}/buy-pack`, { method: 'POST' });
+        const pack = r.pack;
+        document.getElementById('buyPackBtn').remove();
+        document.getElementById('packPayBox').innerHTML = payBoxHTML(payText(r), booking.meeting_code) +
+          `<div class="field"><label>${esc(t('txn_label'))}</label>
+          <div class="chat-form"><input id="packTxn" type="text"><button class="btn btn-primary" id="packTxnBtn">${esc(t('txn_btn'))}</button></div></div>`;
+        bindPackTxn(pack.id);
+      } catch (e) { toast(e.message); }
+    });
+  }
+  updateMsgsLine(); renderPackArea();
+  roomTimers.push(setInterval(refreshRoomState, 10000));
 
   let lastMsgId = 0, lastSigId = 0;
   const logEl = document.getElementById('chatLog');
@@ -724,6 +836,9 @@ async function viewDeal(code) {
       const res = await api(`/api/bookings/${encodeURIComponent(code)}/messages?since=${lastMsgId}`);
       const items = Array.isArray(res) ? res : (res.messages || []);
       items.forEach((m) => { renderMsg(m); lastMsgId = Math.max(lastMsgId, m.id || 0); });
+      if (res && res.messages_remaining != null && res.messages_remaining !== remaining) {
+        remaining = res.messages_remaining; updateMsgsLine(); renderPackArea();
+      }
     } catch (e) { /* polling failure is non-fatal */ }
   };
   const pollSignals = async () => {
@@ -748,7 +863,10 @@ async function viewDeal(code) {
     if (!text) return;
     input.value = '';
     try { await api(`/api/bookings/${encodeURIComponent(code)}/messages`, { method: 'POST', body: JSON.stringify({ text }) }); pollMsgs(); }
-    catch (err) { toast(err.message); }
+    catch (err) {
+      toast(err.message);
+      if (err.data && err.data.pack_empty) { toast(t('pack_used_up')); await refreshRoomState(); }
+    }
   });
 
   async function ensurePC() {
