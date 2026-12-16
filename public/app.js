@@ -248,7 +248,7 @@ const I18N = {
     msgs_left: 'Messages left', msgs_unlimited: 'Unlimited messages',
     buy_pack: 'Buy 5 more messages ($2)', pack_title: 'Message pack',
     pack_created_d: 'Pack requested! Pay $2 with the instructions below and send your transaction ID — the owner will confirm it and the room gets 5 more messages.',
-    pack_used_up: 'You have used all 5 messages in this pack. Buy another $2 pack to send 5 more messages.',
+    pack_used_up: 'You have used all your messages in this room. Buy another $2 pack to send 5 more messages.',
     pack_pending: 'Pack payment submitted — waiting for owner confirmation.',
     pay_code: 'Payment code', pay_instructions: 'Payment instructions',
     myposts_title: 'My posts', status_waiting: 'Waiting for approval', status_live: 'Live', status_rejected: 'Rejected',
@@ -285,12 +285,15 @@ const I18N = {
     owner_no_pending: 'No pending posts.', owner_no_bookings: 'No bookings yet.',
     approve: 'Approve', reject: 'Reject', confirm_pay: 'Confirm payment',
     owner_packs: 'Message packs awaiting confirmation', owner_no_packs: 'No message packs awaiting confirmation.',
+    owner_users: 'Users & verification', owner_manual_note: 'Verify a user manually when email or SMS verification is not set up yet.',
+    owner_no_users: 'No users yet.', owner_verify_email: 'Verify email', owner_verify_phone: 'Verify phone',
+    owner_user_verified: 'User verified.',
     s_chat_fee: 'Chat fee — $2 per 5-message pack (cents)', s_video_fee: 'Video fee (cents)',
     s_bkash: 'bKash instructions', s_rocket: 'Rocket instructions', s_card: 'Card instructions', s_support: 'Support contact',
     save_settings: 'Save settings', settings_saved: 'Settings saved.',
     overview: 'Overview', ov_waiting: 'Posts waiting', ov_live: 'Live in market', ov_pay_waiting: 'Payments waiting', ov_confirmed: 'Confirmed rooms',
     nav_profile: 'My profile', profile_title: 'My profile',
-    profile_photo: 'Profile photo', profile_photo_hint: 'JPG or PNG. The photo is resized automatically.',
+    profile_photo: 'Profile photo', profile_photo_hint: 'JPG, PNG, WebP or GIF. The photo is resized automatically.',
     profile_photo_change: 'Change photo', profile_photo_remove: 'Remove photo',
     pf_name: 'Name', pf_title: 'Title', pf_title_ph: 'e.g. Garments Exporter',
     pf_address: 'Address', pf_address_ph: 'City, Country',
@@ -340,7 +343,7 @@ const I18N = {
     role_seller: 'বিক্রেতা', role_buyer: 'ক্রেতা',
     auth_free: 'অ্যাকাউন্ট সম্পূর্ণ ফ্রি। কার্ড নম্বর, পিন বা ওটিপি কখনো চাওয়া হয় না।',
     hero_stamp: 'US$৫.০০ আনলিমিটেড ভিডিও কল',
-    hero_title: 'Bangladesh banay. Bishwo kene.',
+    hero_title: 'বাংলাদেশ বানায়। বিশ্ব কেনে।',
     hero_sub: 'বাংলাদেশি বিক্রেতারা বিদেশি ক্রেতাদের সাথে মিলিত হন। অফার দিন, চ্যাট করুন, ভিডিও কল করুন — প্রতিটি পেমেন্ট মালিক যাচাই করেন।',
     hero_cta_sell: 'আমি বিক্রি করতে চাই', hero_cta_buy: 'আমি কিনতে চাই',
     hero_cta_market: 'বাজার দেখুন', hero_cta_post: 'বিজ্ঞাপন দিন — ফ্রি',
@@ -386,7 +389,7 @@ const I18N = {
     msgs_left: 'মেসেজ বাকি আছে', msgs_unlimited: 'আনলিমিটেড মেসেজ',
     buy_pack: 'আরও ৫টি মেসেজ কিনুন ($২)', pack_title: 'মেসেজ প্যাক',
     pack_created_d: 'প্যাক চাওয়া হয়েছে! নিচের নির্দেশনা অনুযায়ী $২ পাঠিয়ে ট্রানজাকশন আইডি দিন — মালিক নিশ্চিত করলে রুমে আরও ৫টি মেসেজ পাবেন।',
-    pack_used_up: 'এই প্যাকের ৫টি মেসেজ শেষ হয়ে গেছে। আরও ৫টি মেসেজ পাঠাতে আরেকটি $২ প্যাক কিনুন।',
+    pack_used_up: 'এই রুমের সব মেসেজ শেষ হয়ে গেছে। আরও ৫টি মেসেজ পাঠাতে আরেকটি $২ প্যাক কিনুন।',
     pack_pending: 'প্যাকের পেমেন্ট জমা হয়েছে — মালিকের নিশ্চিতকরণের অপেক্ষায়।',
     pay_code: 'পেমেন্ট কোড', pay_instructions: 'পেমেন্ট নির্দেশনা',
     myposts_title: 'আমার পোস্ট', status_waiting: 'অনুমোদনের অপেক্ষায়', status_live: 'লাইভ', status_rejected: 'বাতিল',
@@ -423,12 +426,15 @@ const I18N = {
     owner_no_pending: 'কোনো অপেক্ষমাণ পোস্ট নেই।', owner_no_bookings: 'এখনো কোনো বুকিং নেই।',
     approve: 'অনুমোদন', reject: 'বাতিল', confirm_pay: 'পেমেন্ট নিশ্চিত করুন',
     owner_packs: 'নিশ্চিতকরণের অপেক্ষায় থাকা মেসেজ প্যাক', owner_no_packs: 'নিশ্চিতকরণের অপেক্ষায় কোনো মেসেজ প্যাক নেই।',
+    owner_users: 'ব্যবহারকারী ও যাচাই', owner_manual_note: 'ইমেইল বা SMS যাচাই সেট আপ না থাকলে এখান থেকে ব্যবহারকারীকে যাচাই করুন।',
+    owner_no_users: 'এখনো কোনো ব্যবহারকারী নেই।', owner_verify_email: 'ইমেইল যাচাই করুন', owner_verify_phone: 'ফোন যাচাই করুন',
+    owner_user_verified: 'ব্যবহারকারী যাচাই হয়েছে।',
     s_chat_fee: 'চ্যাট ফি — ৫ মেসেজের প্যাক প্রতি $২ (সেন্ট)', s_video_fee: 'ভিডিও ফি (সেন্ট)',
     s_bkash: 'বিকাশ নির্দেশনা', s_rocket: 'রকেট নির্দেশনা', s_card: 'কার্ড নির্দেশনা', s_support: 'সহায়তার যোগাযোগ',
     save_settings: 'সেটিংস সংরক্ষণ করুন', settings_saved: 'সেটিংস সংরক্ষিত হয়েছে।',
     overview: 'সারসংক্ষেপ', ov_waiting: 'অপেক্ষমাণ পোস্ট', ov_live: 'বাজারে লাইভ', ov_pay_waiting: 'পেমেন্টের অপেক্ষায়', ov_confirmed: 'নিশ্চিত রুম',
     nav_profile: 'আমার প্রোফাইল', profile_title: 'আমার প্রোফাইল',
-    profile_photo: 'প্রোফাইলের ছবি', profile_photo_hint: 'JPG বা PNG। ছবি নিজে থেকে ছোট করা হবে।',
+    profile_photo: 'প্রোফাইলের ছবি', profile_photo_hint: 'JPG, PNG, WebP বা GIF। ছবি নিজে থেকে ছোট করা হবে।',
     profile_photo_change: 'ছবি বদলান', profile_photo_remove: 'ছবি সরান',
     pf_name: 'নাম', pf_title: 'পদবি', pf_title_ph: 'যেমন: গার্মেন্টস রপ্তানিকারক',
     pf_address: 'ঠিকানা', pf_address_ph: 'শহর, দেশ',
@@ -552,11 +558,24 @@ function updateHeader() {
   document.getElementById('ownerTab').classList.toggle('hidden', !(logged && user.is_owner));
 }
 let authMode = 'login';
+// M1 fix: never leave a previous user's email/password sitting in the
+// sign-in form. Clear all three fields whenever the modal opens, closes,
+// or the user logs out (shared-device safety).
+function clearAuthForm() {
+  document.getElementById('authName').value = '';
+  document.getElementById('authEmail').value = '';
+  document.getElementById('authPass').value = '';
+  document.getElementById('authError').classList.add('hidden');
+}
 function openAuth(mode) {
   authMode = mode || 'login';
-  document.getElementById('authError').classList.add('hidden');
+  clearAuthForm();
   syncAuthTabs();
   document.getElementById('authModal').classList.remove('hidden');
+}
+function closeAuthModal() {
+  document.getElementById('authModal').classList.add('hidden');
+  clearAuthForm();
 }
 function syncAuthTabs() {
   const isSignup = authMode === 'signup';
@@ -568,7 +587,7 @@ function syncAuthTabs() {
   document.getElementById('authSubmit').textContent = isSignup ? t('nav_signup') : t('nav_login');
   document.getElementById('authPass').autocomplete = isSignup ? 'new-password' : 'current-password';
 }
-async function doLogout() { setToken(null); user = null; updateHeader(); toast(t('nav_logout')); route(); }
+async function doLogout() { setToken(null); user = null; updateHeader(); clearAuthForm(); toast(t('nav_logout')); route(); }
 
 /* ---------- Language ---------- */
 function applyLang() {
@@ -694,8 +713,7 @@ async function viewMarket() {
     <button type="button" class="pill pill-kind" data-type="request">${esc(t('market_type_request'))}</button>
   </div></div>
   <div class="filters"><div class="pill-row" id="catPills">${catPills}</div></div>
-  <div id="marketResults"><p class="muted">${esc(t('loading'))}</p></div>
-  <div class="section"><h2>${esc(t('bookings_title'))}</h2><div id="myBookings"></div></div>`;
+  <div id="marketResults"><p class="muted">${esc(t('loading'))}</p></div>`;
   const syncPills = () => {
     document.querySelectorAll('.pill-kind').forEach((b) => b.classList.toggle('pill--kind-active', b.dataset.type === curType));
     document.querySelectorAll('.pill-cat').forEach((b) => b.classList.toggle('pill--cat-active', b.dataset.cat === curCat));
@@ -726,16 +744,19 @@ async function viewMarket() {
   document.querySelectorAll('.pill-cat').forEach((b) => b.addEventListener('click', () => { curCat = b.dataset.cat; syncPills(); load(); }));
   syncPills();
   load();
-  if (user) {
-    try {
-      const b = await api('/api/bookings/mine');
-      const items = Array.isArray(b) ? b : (b.bookings || []);
-      document.getElementById('myBookings').innerHTML = items.length ? items.map(bookingCard).join('') : `<p class="muted">${esc(t('no_bookings'))}</p>`;
-      bindTxnButtons(document.getElementById('myBookings'));
-    } catch (e) { document.getElementById('myBookings').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
-  } else {
-    document.getElementById('myBookings').innerHTML = `<p class="muted">${esc(t('login_needed'))}</p>`;
-  }
+}
+
+/* ---------- My bookings — its own view (#/bookings), reached from "Book" ---------- */
+async function viewBookings() {
+  app.innerHTML = `<h1>${esc(t('bookings_title'))}</h1><div id="myBookings"><p class="muted">${esc(t('loading'))}</p></div>`;
+  const box = document.getElementById('myBookings');
+  if (!user) { box.innerHTML = `<p class="muted">${esc(t('login_needed'))}</p>`; return; }
+  try {
+    const b = await api('/api/bookings/mine');
+    const items = Array.isArray(b) ? b : (b.bookings || []);
+    box.innerHTML = items.length ? items.map(bookingCard).join('') : `<p class="muted">${esc(t('no_bookings'))}</p>`;
+    bindTxnButtons(box);
+  } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
 function bookingStatusBadge(b) {
@@ -941,10 +962,11 @@ function viewCalculator() {
     const other = Number(document.getElementById('cOther').value || 0);
     const fob = cost + other;
     const cif = fob + freight + ins;
+    // m1 fix: the disclaimer already sits under the form — do not repeat
+    // it inside the result box (it showed twice after calculating).
     document.getElementById('calcOut').innerHTML = `<div class="result-box">
       <p>${esc(t('calc_fob'))}: <span class="big">$${fob.toFixed(2)}</span></p>
-      <p>${esc(t('calc_cif'))}: <span class="big">$${cif.toFixed(2)}</span></p>
-      <p class="small muted">${esc(t('calc_disclaimer'))}</p></div>`;
+      <p>${esc(t('calc_cif'))}: <span class="big">$${cif.toFixed(2)}</span></p></div>`;
   });
 }
 
@@ -1380,6 +1402,7 @@ async function viewOwner() {
   <div class="section"><h2>${esc(t('owner_pending'))}</h2><div id="ovPending"></div></div>
   <div class="section"><h2>${esc(t('owner_bookings'))}</h2><div id="ovBookings"></div></div>
   <div class="section"><h2>${esc(t('owner_packs'))}</h2><div id="ovPacks"></div></div>
+  <div class="section"><h2>${esc(t('owner_users'))}</h2><p class="muted small">${esc(t('owner_manual_note'))}</p><div id="ovUsers"></div></div>
   <div class="section"><h2>${esc(t('owner_settings'))}</h2><div class="card"><form id="ovForm">
     <div class="form-row">
       <div class="field"><label for="sChat">${esc(t('s_chat_fee'))}</label><input id="sChat" type="number" min="0"></div>
@@ -1472,6 +1495,33 @@ async function viewOwner() {
       await api(`/api/message-packs/${b.dataset.packReject}/decline`, { method: 'POST' }); toast(t('reject')); route();
     }));
   } catch (e) { document.getElementById('ovPacks').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+
+  // C1: owner manual verification — list users with Verify email/phone
+  // buttons, so nobody stays blocked while automatic verification is
+  // still being set up.
+  async function loadOwnerUsers() {
+    const box = document.getElementById('ovUsers');
+    try {
+      const res = await api('/api/admin/users');
+      const items = res.users || [];
+      if (!items.length) { box.innerHTML = `<p class="muted">${esc(t('owner_no_users'))}</p>`; return; }
+      box.innerHTML = items.map((u) => `<article class="owner-row">
+        <p><strong>${esc(u.name || '')}</strong> <span class="muted small">${esc(u.email || '')} · ${esc(u.role || '')}</span>${verifiedBadgesHTML(u)}</p>
+        <div class="owner-actions">
+          ${u.email_verified ? '' : `<button class="btn btn-sm btn-primary" data-verify-email="${u.id}">${esc(t('owner_verify_email'))}</button>`}
+          ${u.phone_verified ? '' : `<button class="btn btn-sm btn-primary" data-verify-phone="${u.id}">${esc(t('owner_verify_phone'))}</button>`}
+        </div></article>`).join('');
+      box.querySelectorAll('[data-verify-email]').forEach((b) => b.addEventListener('click', async () => {
+        await api(`/api/admin/users/${b.dataset.verifyEmail}/verify`, { method: 'POST', body: JSON.stringify({ email: true }) });
+        toast(t('owner_user_verified')); loadOwnerUsers();
+      }));
+      box.querySelectorAll('[data-verify-phone]').forEach((b) => b.addEventListener('click', async () => {
+        await api(`/api/admin/users/${b.dataset.verifyPhone}/verify`, { method: 'POST', body: JSON.stringify({ phone: true }) });
+        toast(t('owner_user_verified')); loadOwnerUsers();
+      }));
+    } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  }
+  await loadOwnerUsers();
 
   try {
     const s = await api('/api/admin/settings');
@@ -1579,7 +1629,10 @@ async function viewDeal(code) {
 
   function msgsLineHTML() {
     if (booking.kind !== 'chat') return `<span class="badge badge-live">${esc(t('msgs_unlimited'))}</span>`;
-    return `<span class="badge badge-plain">${esc(t('msgs_left'))}: <strong>${esc(remaining ?? 0)}</strong> / 5</span>`;
+    // m2 fix: show remaining against the booking's real allowance (which
+    // grows with every bought pack), not a hardcoded / 5.
+    const allowance = booking.messages_allowance ?? 0;
+    return `<span class="badge badge-plain">${esc(t('msgs_left'))}: <strong>${esc(remaining ?? 0)}</strong> / ${esc(allowance)}</span>`;
   }
   function updateMsgsLine() {
     const el = document.getElementById('msgsLine');
@@ -1693,6 +1746,9 @@ async function viewDeal(code) {
     }
   });
 
+  // M3 fix: if the camera/microphone cannot be opened, tear the peer
+  // connection down and return null — the caller must NOT switch to the
+  // "in call" UI (Mute/Camera would be enabled with no media at all).
   async function ensurePC() {
     if (pc) return pc;
     pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
@@ -1704,7 +1760,13 @@ async function viewDeal(code) {
       localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       document.getElementById('localVideo').srcObject = localStream;
       localStream.getTracks().forEach((tr) => pc.addTrack(tr, localStream));
-    } catch (e) { toast(t('deal_no_cam')); }
+    } catch (e) {
+      toast(t('deal_no_cam'));
+      try { pc.close(); } catch (_) { /* already closed */ }
+      pc = null;
+      localStream = null;
+      return null;
+    }
     return pc;
   }
   async function sendSignal(type, data) {
@@ -1716,6 +1778,7 @@ async function viewDeal(code) {
       const data = typeof s.data === 'string' ? JSON.parse(s.data) : s.data;
       if (s.type === 'offer') {
         const p = await ensurePC();
+        if (!p) return; // no camera/mic — cannot answer the call
         await p.setRemoteDescription(new RTCSessionDescription(data));
         const ans = await p.createAnswer();
         await p.setLocalDescription(ans);
@@ -1763,12 +1826,13 @@ async function viewDeal(code) {
     videoBtn.disabled = true;
     try {
       const p = await ensurePC();
+      if (!p) return; // camera/mic unavailable — stay on "Start video call"
       const offer = await p.createOffer();
       await p.setLocalDescription(offer);
       await sendSignal('offer', p.localDescription);
       setCallUI(true);
     } catch (e) { toast(e.message); }
-    videoBtn.disabled = false;
+    finally { videoBtn.disabled = false; }
   });
   endBtn.addEventListener('click', () => {
     stopRoom();
@@ -1788,13 +1852,14 @@ function route() {
   currentRoute = page;
   const isActive = (nav) => {
     if (nav === 'home') return page === '';
-    if (nav === 'book') return page === 'market';
+    if (nav === 'book') return page === 'bookings';
     return nav === page;
   };
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', isActive(a.dataset.nav)));
   document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('active', isActive(a.dataset.tab)));
   window.scrollTo(0, 0);
   if (page === 'market') viewMarket();
+  else if (page === 'bookings') viewBookings();
   else if (page === '') viewHome();
   else if (page === 'post') viewPost();
   else if (page === 'my-posts') viewMyPosts();
@@ -1827,7 +1892,7 @@ async function init() {
   document.getElementById('loginBtn').addEventListener('click', () => openAuth('login'));
   document.getElementById('signupBtn').addEventListener('click', () => openAuth('signup'));
   document.getElementById('logoutBtn').addEventListener('click', doLogout);
-  document.getElementById('authClose').addEventListener('click', () => document.getElementById('authModal').classList.add('hidden'));
+  document.getElementById('authClose').addEventListener('click', closeAuthModal);
   document.getElementById('msgClose').addEventListener('click', hideMsg);
   document.getElementById('tabLogin').addEventListener('click', () => { authMode = 'login'; syncAuthTabs(); });
   document.getElementById('tabSignup').addEventListener('click', () => { authMode = 'signup'; syncAuthTabs(); });
@@ -1848,12 +1913,12 @@ async function init() {
       }
       setToken(res.token);
       user = res.user;
-      document.getElementById('authModal').classList.add('hidden');
+      closeAuthModal();
       updateHeader(); route();
     } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
   });
   document.getElementById('authModal').addEventListener('click', (e) => {
-    if (e.target.id === 'authModal') e.target.classList.add('hidden');
+    if (e.target.id === 'authModal') closeAuthModal();
   });
   document.getElementById('msgModal').addEventListener('click', (e) => {
     if (e.target.id === 'msgModal') e.target.classList.add('hidden');
