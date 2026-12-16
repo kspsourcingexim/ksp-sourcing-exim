@@ -116,6 +116,16 @@ CREATE TABLE IF NOT EXISTS signals (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS email_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  salt TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   post_fee_cents INTEGER NOT NULL DEFAULT 0,
@@ -160,12 +170,30 @@ for (const [col, def] of [
   ['title', 'TEXT NOT NULL DEFAULT \'\''],
   ['bio', 'TEXT NOT NULL DEFAULT \'\''],
   ['description', 'TEXT NOT NULL DEFAULT \'\''],
+  ['phone', 'TEXT NOT NULL DEFAULT \'\''],
+]) {
+  const exists = db.prepare(`SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?`).get(col).n;
+  if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+}
+// Verification flags on users (idempotent). The owner account is always
+// treated as verified (see verificationFlags below).
+for (const [col, def] of [
+  ['email_verified', 'INTEGER NOT NULL DEFAULT 0'],
+  ['phone_verified', 'INTEGER NOT NULL DEFAULT 0'],
 ]) {
   const exists = db.prepare(`SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?`).get(col).n;
   if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
 }
 
 // ------------------------------------------------------------------ users ---
+// Verification state. The owner account is always treated as verified.
+function verificationFlags(row) {
+  if (!row) return { email_verified: false, phone_verified: false, verified: false };
+  const email_verified = row.is_owner === 1 || row.email_verified === 1;
+  const phone_verified = row.is_owner === 1 || row.phone_verified === 1;
+  return { email_verified, phone_verified, verified: email_verified && phone_verified };
+}
+
 function publicUser(row) {
   if (!row) return null;
   return {
@@ -173,6 +201,8 @@ function publicUser(row) {
     photo: row.photo || '', address: row.address || '',
     company: row.company || '', about: row.about || '',
     title: row.title || '', bio: row.bio || '', description: row.description || '',
+    phone: row.phone || '',
+    ...verificationFlags(row),
   };
 }
 
@@ -184,6 +214,20 @@ function publicProfile(row) {
     photo: row.photo || '', address: row.address || '',
     company: row.company || '', about: row.about || '',
     title: row.title || '', bio: row.bio || '', description: row.description || '',
+    phone: row.phone || '',
+    ...verificationFlags(row),
+  };
+}
+
+// Profile card for the public profiles list: no email and no phone number
+// (the phone shows only on the single profile page).
+function publicProfileCard(row) {
+  if (!row) return null;
+  return {
+    id: row.id, name: row.name, role: row.role,
+    photo: row.photo || '', address: row.address || '',
+    company: row.company || '', title: row.title || '',
+    ...verificationFlags(row),
   };
 }
 
@@ -193,11 +237,11 @@ const insertUser = db.prepare(
   'INSERT INTO users (name, email, password_hash, role, is_owner) VALUES (?, ?, ?, ?, ?)');
 const countUsers = db.prepare('SELECT COUNT(*) AS n FROM users');
 const updateProfileStmt = db.prepare(
-  'UPDATE users SET name = ?, photo = ?, address = ?, company = ?, about = ?, title = ?, bio = ?, description = ? WHERE id = ?');
+  'UPDATE users SET name = ?, photo = ?, address = ?, company = ?, about = ?, title = ?, bio = ?, description = ?, phone = ? WHERE id = ?');
 
-function updateProfile(userId, { name, photo, address, company, about, title, bio, description }) {
+function updateProfile(userId, { name, photo, address, company, about, title, bio, description, phone }) {
   updateProfileStmt.run(name, photo || '', address || '', company || '', about || '',
-    title || '', bio || '', description || '', userId);
+    title || '', bio || '', description || '', phone || '', userId);
   return publicUser(getUserById.get(userId));
 }
 
@@ -205,6 +249,27 @@ function createUser({ name, email, password_hash, role, is_owner = 0 }) {
   const info = insertUser.run(name, email, password_hash, role, is_owner ? 1 : 0);
   return publicUser(getUserById.get(info.lastInsertRowid));
 }
+
+// ---------------------------------------------------------- verification ---
+const setEmailVerifiedStmt = db.prepare('UPDATE users SET email_verified = 1 WHERE id = ?');
+const setPhoneVerifiedStmt = db.prepare('UPDATE users SET phone_verified = 1 WHERE id = ?');
+const insertEmailCode = db.prepare(
+  'INSERT INTO email_codes (user_id, code_hash, salt, expires_at) VALUES (?, ?, ?, ?)');
+const getLatestEmailCode = db.prepare(
+  'SELECT * FROM email_codes WHERE user_id = ? ORDER BY id DESC LIMIT 1');
+const deleteEmailCodes = db.prepare('DELETE FROM email_codes WHERE user_id = ?');
+const incEmailCodeAttempts = db.prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?');
+// Users who filled in at least one profile field (not just signed up),
+// newest first. Used by the public profiles list.
+const listProfiledUsers = db.prepare(`
+  SELECT * FROM users
+  WHERE photo <> '' OR title <> '' OR bio <> '' OR description <> ''
+     OR company <> '' OR address <> '' OR phone <> ''
+  ORDER BY id DESC`);
+
+function setEmailVerified(userId) { setEmailVerifiedStmt.run(userId); }
+function setPhoneVerified(userId) { setPhoneVerifiedStmt.run(userId); }
+function listProfiles() { return listProfiledUsers.all().map(publicProfileCard); }
 
 // -------------------------------------------------------------- sessions ---
 const insertSession = db.prepare('INSERT INTO sessions (user_id, token) VALUES (?, ?)');
@@ -373,7 +438,11 @@ module.exports = {
   MESSAGES_PER_PACK,
   // users / sessions
   getUserByEmail, getUserById, countUsers, createUser, publicUser, publicProfile,
+  publicProfileCard, verificationFlags, listProfiles,
   updateProfile,
+  // email verification codes
+  setEmailVerified, setPhoneVerified,
+  insertEmailCode, getLatestEmailCode, deleteEmailCodes, incEmailCodeAttempts,
   createSession, userForToken, deleteSessionByToken,
   // listings
   getListingById, getListingByPaymentCode, createListing, searchApproved,

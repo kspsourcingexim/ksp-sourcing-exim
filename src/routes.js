@@ -8,6 +8,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('./db');
+const verify = require('./verify');
 const { hashPassword, verifyPassword, newToken, requireAuth, requireOwner } = require('./auth');
 
 const router = express.Router();
@@ -20,6 +21,15 @@ const CATEGORIES = [
 
 function isEmail(s) { return typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
 function isNonEmpty(s) { return typeof s === 'string' && s.trim().length > 0; }
+// Normalize a phone number to international form: strip spaces, dashes,
+// parentheses and dots, then require "+" followed by 7–15 digits.
+// Returns the normalized number, '' for an empty value, or null if invalid.
+function normalizePhone(s) {
+  if (typeof s !== 'string') return '';
+  const cleaned = s.replace(/[\s\-().]/g, '');
+  if (!cleaned) return '';
+  return /^\+[0-9]{7,15}$/.test(cleaned) ? cleaned : null;
+}
 function code(prefix) {
   return `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
@@ -47,6 +57,140 @@ function bookingShape(b) {
 
 // ------------------------------------------------------------------ health --
 router.get('/health', (_req, res) => res.json({ ok: true }));
+
+// ------------------------------------------------------- public app config --
+// Only non-secret values: whether email/phone verification is set up and
+// the Firebase web config (the API key identifies the project; it is not
+// a secret). The service account key and Gmail password never leave here.
+router.get('/config', (_req, res) => {
+  res.json({
+    email_configured: verify.emailConfigured(),
+    phone_configured: verify.phoneConfigured(),
+    firebase: verify.firebaseWebConfig(),
+  });
+});
+
+// ------------------------------------------------------------- verification --
+// Email: 6-digit code by email (free Gmail SMTP). 10-minute expiry,
+// 60-second resend cooldown, max 5 attempts per code.
+const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
+const EMAIL_RESEND_MS = 60 * 1000;
+const EMAIL_MAX_ATTEMPTS = 5;
+
+router.post('/verify/email/send', requireAuth, async (req, res) => {
+  if (req.user.email_verified) return res.json({ already_verified: true, user: req.user });
+  if (!verify.emailConfigured()) {
+    return res.status(503).json({
+      not_configured: true,
+      error: 'Email verification is not set up yet. The owner needs to add the email settings first.',
+    });
+  }
+  const latest = db.getLatestEmailCode.get(req.user.id);
+  if (latest) {
+    // SQLite stores created_at as "YYYY-MM-DD HH:MM:SS" (UTC).
+    const createdMs = new Date(latest.created_at.replace(' ', 'T') + 'Z').getTime();
+    const age = Date.now() - createdMs;
+    if (age < EMAIL_RESEND_MS) {
+      return res.status(429).json({
+        error: `Please wait ${Math.ceil((EMAIL_RESEND_MS - age) / 1000)} seconds before asking for a new code.`,
+        retry_after_seconds: Math.ceil((EMAIL_RESEND_MS - age) / 1000),
+      });
+    }
+  }
+  const code = verify.newEmailCode();
+  const salt = crypto.randomBytes(16).toString('hex');
+  const expiresAt = new Date(Date.now() + EMAIL_CODE_TTL_MS).toISOString();
+  db.deleteEmailCodes.run(req.user.id);
+  db.insertEmailCode.run(req.user.id, verify.hashEmailCode(code, salt), salt, expiresAt);
+  try {
+    await verify.sendEmailCode(req.user.email, code);
+  } catch (e) {
+    db.deleteEmailCodes.run(req.user.id);
+    if (e && e.code === 'EMAIL_NOT_CONFIGURED') {
+      return res.status(503).json({ not_configured: true, error: e.message });
+    }
+    return res.status(500).json({ error: 'Could not send the email. Please try again in a minute.' });
+  }
+  res.json({ sent: true, expires_in_seconds: EMAIL_CODE_TTL_MS / 1000 });
+});
+
+router.post('/verify/email/confirm', requireAuth, (req, res) => {
+  if (req.user.email_verified) return res.json({ verified: true, user: req.user });
+  const code = String((req.body || {}).code || '').trim();
+  if (!/^[0-9]{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Enter the 6-digit code from your email.' });
+  }
+  const row = db.getLatestEmailCode.get(req.user.id);
+  if (!row) return res.status(400).json({ error: 'No code was sent. Please ask for a code first.' });
+  if (new Date(row.expires_at).getTime() < Date.now()) {
+    db.deleteEmailCodes.run(req.user.id);
+    return res.status(400).json({ error: 'This code has expired. Please ask for a new one.' });
+  }
+  if (row.attempts >= EMAIL_MAX_ATTEMPTS) {
+    db.deleteEmailCodes.run(req.user.id);
+    return res.status(400).json({ error: 'Too many wrong attempts. Please ask for a new code.' });
+  }
+  if (!verify.emailCodeMatches(code, row)) {
+    db.incEmailCodeAttempts.run(row.id);
+    const left = EMAIL_MAX_ATTEMPTS - (row.attempts + 1);
+    return res.status(400).json({
+      error: left > 0 ? `Wrong code. ${left} attempt${left === 1 ? '' : 's'} left.` : 'Wrong code. Please ask for a new code.',
+    });
+  }
+  db.deleteEmailCodes.run(req.user.id);
+  db.setEmailVerified(req.user.id);
+  const fresh = db.publicUser(db.getUserById.get(req.user.id));
+  res.json({ verified: true, user: fresh });
+});
+
+// Phone: the client signs in with Firebase Phone Auth (SMS code + reCAPTCHA)
+// and sends the Firebase ID token here. The server checks the token with
+// firebase-admin and marks the phone verified when the token's phone number
+// matches the number on the user's profile (or saves it when the profile
+// has no phone yet).
+router.post('/verify/phone/confirm', requireAuth, async (req, res) => {
+  if (req.user.phone_verified) return res.json({ verified: true, user: req.user });
+  const idToken = (req.body || {}).idToken;
+  if (typeof idToken !== 'string' || !idToken) {
+    return res.status(400).json({ error: 'Phone sign-in token is required.' });
+  }
+  let phone;
+  try {
+    phone = await verify.verifyFirebaseIdToken(idToken);
+  } catch (e) {
+    if (e && e.code === 'PHONE_NOT_CONFIGURED') {
+      return res.status(503).json({ not_configured: true, error: e.message });
+    }
+    if (e && e.code === 'NO_PHONE_IN_TOKEN') {
+      return res.status(400).json({ error: e.message });
+    }
+    return res.status(401).json({ error: 'Phone sign-in could not be checked. Please try again.' });
+  }
+  const normalized = normalizePhone(phone);
+  if (!normalized) return res.status(400).json({ error: 'The verified phone number is not valid.' });
+  if (req.user.phone && req.user.phone !== normalized) {
+    return res.status(400).json({
+      error: 'This phone number does not match the number on your profile. Update your profile first, then verify.',
+    });
+  }
+  if (!req.user.phone) {
+    db.db.prepare('UPDATE users SET phone = ? WHERE id = ?').run(normalized, req.user.id);
+  }
+  db.setPhoneVerified(req.user.id);
+  const fresh = db.publicUser(db.getUserById.get(req.user.id));
+  res.json({ verified: true, user: fresh });
+});
+
+// Posting and booking need BOTH email and phone verified (the owner is
+// always treated as verified — see db.verificationFlags).
+function requireVerified(req, res) {
+  if (req.user && req.user.email_verified && req.user.phone_verified) return true;
+  res.status(403).json({
+    not_verified: true,
+    error: 'Please verify your email and phone number first. Open My profile to verify.',
+  });
+  return false;
+}
 
 // -------------------------------------------------------------------- auth --
 router.post('/auth/signup', (req, res) => {
@@ -94,8 +238,15 @@ router.post('/auth/logout', requireAuth, (req, res) => {
 });
 
 // ----------------------------------------------------------------- profiles --
-// Public profile page data: no email, no phone — profiles never carry a
-// phone number. Only owner-approved (live) listings are shown here.
+// Public profiles list: everyone who filled in a profile, newest first.
+// No emails and no phone numbers in the list response (the phone shows
+// only on the single profile page).
+router.get('/profiles', (_req, res) => {
+  res.json({ profiles: db.listProfiles() });
+});
+
+// Public profile page data: no email, but the phone number is public when
+// the user added one. Only owner-approved (live) listings are shown here.
 router.get('/users/:id/profile', (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid user id.' });
@@ -111,9 +262,10 @@ router.get('/users/:id/profile', (req, res) => {
 });
 
 // Update your own profile (name, photo, address, company, about,
-// title, bio, description).
+// title, bio, description, phone).
 // Photo must be an image data URL (client resizes to max 400px JPEG first),
-// at most ~500KB of image data.
+// at most ~500KB of image data. Phone is optional but, when given, must be
+// an international number starting with "+" (7–15 digits).
 router.post('/profile', requireAuth, (req, res) => {
   const b = req.body || {};
   if (!isNonEmpty(b.name)) return res.status(400).json({ error: 'Name is required.' });
@@ -127,6 +279,10 @@ router.post('/profile', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'Photo is too large (max about 500KB).' });
     }
   }
+  const phone = normalizePhone(b.phone);
+  if (phone === null) {
+    return res.status(400).json({ error: 'Phone must be an international number, e.g. +8801XXXXXXXXX.' });
+  }
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const updated = db.updateProfile(req.user.id, {
     name: b.name.trim(),
@@ -137,6 +293,7 @@ router.post('/profile', requireAuth, (req, res) => {
     title: str(b.title, 120),
     bio: str(b.bio, 500),
     description: str(b.description, 5000),
+    phone,
   });
   res.json({ user: updated });
 });
@@ -154,6 +311,7 @@ router.get('/listings/mine', requireAuth, (req, res) => {
 });
 
 router.post('/listings', requireAuth, (req, res) => {
+  if (!requireVerified(req, res)) return;
   const b = req.body || {};
   if (b.type !== 'offer' && b.type !== 'request') {
     return res.status(400).json({ error: "Type must be 'offer' or 'request'." });
@@ -211,6 +369,7 @@ router.post('/listings/:id/reject', requireAuth, requireOwner, (req, res) => {
 
 // ---------------------------------------------------------------- bookings --
 router.post('/bookings', requireAuth, (req, res) => {
+  if (!requireVerified(req, res)) return;
   const { listing_id, kind } = req.body || {};
   if (kind !== 'chat' && kind !== 'video') {
     return res.status(400).json({ error: "Kind must be 'chat' or 'video'." });
