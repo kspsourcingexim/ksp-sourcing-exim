@@ -1,0 +1,273 @@
+// src/db.js — ALL SQL lives in this module.
+// It exposes a small data-access API over SQLite so the storage layer can
+// later be swapped for Turso/libsql with minimal change: only this file
+// (and the driver require at the top) needs to change.
+//
+// Driver: better-sqlite3 (synchronous). If its native install fails, swap
+// the require below for Node's built-in `node:sqlite` (DatabaseSync) — the
+// exported functions keep the same signatures.
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+function resolveDbPath() {
+  const raw = process.env.DATABASE_URL || process.env.DB_PATH || './data/ksp.db';
+  let p = raw.trim();
+  if (p.startsWith('file:')) p = p.slice(5);
+  // Reject non-file DATABASE_URLs loudly instead of silently misbehaving.
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(p)) {
+    throw new Error(`DATABASE_URL must be a file path (got ${raw}). Turso/libsql support is a future step; see README.`);
+  }
+  return path.isAbsolute(p) ? p : path.resolve(process.cwd(), p);
+}
+
+const DB_PATH = resolveDbPath();
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+
+const Database = require('better-sqlite3');
+const db = new Database(DB_PATH);
+db.pragma('journal_mode = WAL');
+db.pragma('foreign_keys = ON');
+
+// ---------------------------------------------------------------- schema ---
+// CREATE TABLE IF NOT EXISTS on every startup.
+db.exec(`
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('seller','buyer')),
+  is_owner INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS listings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('offer','request')),
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  quantity TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  price REAL,
+  currency TEXT NOT NULL DEFAULT 'USD',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  fee_cents INTEGER NOT NULL DEFAULT 100,
+  payment_code TEXT NOT NULL UNIQUE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  meeting_code TEXT NOT NULL UNIQUE,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  seller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('chat','video')),
+  fee_cents INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending_payment'
+    CHECK (status IN ('pending_payment','payment_submitted','confirmed','declined')),
+  transaction_id TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS signals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  data TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  post_fee_cents INTEGER NOT NULL DEFAULT 100,
+  chat_fee_cents INTEGER NOT NULL DEFAULT 200,
+  video_fee_cents INTEGER NOT NULL DEFAULT 500,
+  bkash_instructions TEXT NOT NULL DEFAULT '',
+  rocket_instructions TEXT NOT NULL DEFAULT '',
+  card_instructions TEXT NOT NULL DEFAULT '',
+  support_contact TEXT NOT NULL DEFAULT ''
+);
+`);
+
+// ------------------------------------------------------------- seed (once) ---
+// Settings row: post $1 / chat $2 / video $5. bKash/Rocket point at the
+// owner's number; card + support stay EMPTY until the owner fills them.
+// No demo users, listings or bookings are ever seeded.
+const OWNER_NUMBER = '01851133948';
+db.prepare(`
+  INSERT INTO settings (id, post_fee_cents, chat_fee_cents, video_fee_cents,
+    bkash_instructions, rocket_instructions, card_instructions, support_contact)
+  VALUES (1, 100, 200, 500, ?, ?, '', '')
+  ON CONFLICT(id) DO NOTHING
+`).run(
+  `bKash Personal — Send Money to ${OWNER_NUMBER}. Reference: your meeting code.`,
+  `Rocket — Send Money to ${OWNER_NUMBER}. Reference: your meeting code.`,
+);
+
+// ------------------------------------------------------------------ users ---
+function publicUser(row) {
+  if (!row) return null;
+  return { id: row.id, name: row.name, email: row.email, role: row.role, is_owner: row.is_owner === 1 };
+}
+
+const getUserByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
+const getUserById = db.prepare('SELECT * FROM users WHERE id = ?');
+const insertUser = db.prepare(
+  'INSERT INTO users (name, email, password_hash, role, is_owner) VALUES (?, ?, ?, ?, ?)');
+const countUsers = db.prepare('SELECT COUNT(*) AS n FROM users');
+
+function createUser({ name, email, password_hash, role, is_owner = 0 }) {
+  const info = insertUser.run(name, email, password_hash, role, is_owner ? 1 : 0);
+  return publicUser(getUserById.get(info.lastInsertRowid));
+}
+
+// -------------------------------------------------------------- sessions ---
+const insertSession = db.prepare('INSERT INTO sessions (user_id, token) VALUES (?, ?)');
+const getSessionUser = db.prepare(`
+  SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`);
+const deleteSession = db.prepare('DELETE FROM sessions WHERE token = ?');
+
+function createSession(userId, token) { insertSession.run(userId, token); }
+function userForToken(token) { return publicUser(getSessionUser.get(token)) || null; }
+function deleteSessionByToken(token) { deleteSession.run(token); }
+
+// -------------------------------------------------------------- listings ---
+const listApproved = db.prepare(`
+  SELECT l.*, u.name AS seller_name
+  FROM listings l JOIN users u ON u.id = l.user_id
+  WHERE l.status = 'approved'
+  ORDER BY l.id DESC`);
+const getListingById = db.prepare('SELECT * FROM listings WHERE id = ?');
+const getListingByPaymentCode = db.prepare('SELECT * FROM listings WHERE payment_code = ?');
+const insertListing = db.prepare(`
+  INSERT INTO listings (user_id, type, category, title, description, quantity, unit,
+    price, currency, status, fee_cents, payment_code)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`);
+const listMine = db.prepare('SELECT * FROM listings WHERE user_id = ? ORDER BY id DESC');
+const setListingStatus = db.prepare("UPDATE listings SET status = ? WHERE id = ?");
+const listPending = db.prepare("SELECT * FROM listings WHERE status = 'pending' ORDER BY id ASC");
+
+function publicListing(row) {
+  if (!row) return null;
+  const { user_id, payment_code, ...rest } = row; // never leak internal owner id or payment code publicly
+  return rest;
+}
+
+function createListing({ user_id, type, category, title, description, quantity, unit, price, currency, fee_cents, payment_code }) {
+  const info = insertListing.run(user_id, type, category, title, description || '', quantity || '', unit || '', price ?? null, currency || 'USD', fee_cents, payment_code);
+  return getListingById.get(info.lastInsertRowid);
+}
+
+function searchApproved({ q, category, type }) {
+  let rows = listApproved.all();
+  if (category) rows = rows.filter((r) => r.category === category);
+  if (type) rows = rows.filter((r) => r.type === type);
+  if (q) {
+    const needle = q.toLowerCase();
+    rows = rows.filter((r) => `${r.title} ${r.description} ${r.category}`.toLowerCase().includes(needle));
+  }
+  return rows.map(publicListing);
+}
+
+// -------------------------------------------------------------- bookings ---
+const getBookingById = db.prepare('SELECT * FROM bookings WHERE id = ?');
+const getBookingByCode = db.prepare('SELECT * FROM bookings WHERE meeting_code = ?');
+const insertBooking = db.prepare(`
+  INSERT INTO bookings (meeting_code, listing_id, buyer_id, seller_id, kind, fee_cents, status)
+  VALUES (?, ?, ?, ?, ?, ?, 'pending_payment')`);
+const setBookingStatus = db.prepare('UPDATE bookings SET status = ? WHERE id = ?');
+const setBookingPayment = db.prepare("UPDATE bookings SET transaction_id = ?, status = 'payment_submitted' WHERE id = ?");
+const listBookingsForUser = db.prepare(`
+  SELECT * FROM bookings WHERE buyer_id = ? OR seller_id = ? ORDER BY id DESC`);
+const listAllBookings = db.prepare(`
+  SELECT * FROM bookings
+  ORDER BY CASE status WHEN 'payment_submitted' THEN 0 WHEN 'pending_payment' THEN 1 ELSE 2 END, id DESC`);
+const listAwaitingConfirmation = db.prepare(
+  "SELECT * FROM bookings WHERE status = 'payment_submitted' ORDER BY id ASC");
+const countBookingsByStatus = db.prepare('SELECT status, COUNT(*) AS n FROM bookings GROUP BY status');
+const countListingsByStatus = db.prepare('SELECT status, COUNT(*) AS n FROM listings GROUP BY status');
+
+function createBooking({ meeting_code, listing_id, buyer_id, seller_id, kind, fee_cents }) {
+  const info = insertBooking.run(meeting_code, listing_id, buyer_id, seller_id, kind, fee_cents);
+  return getBookingById.get(info.lastInsertRowid);
+}
+
+// -------------------------------------------------------------- messages ---
+const insertMessage = db.prepare('INSERT INTO messages (booking_id, sender_id, text) VALUES (?, ?, ?)');
+const listMessages = db.prepare('SELECT * FROM messages WHERE booking_id = ? ORDER BY id ASC LIMIT 200');
+const listMessagesSince = db.prepare('SELECT * FROM messages WHERE booking_id = ? AND id > ? ORDER BY id ASC LIMIT 200');
+const getMessageById = db.prepare('SELECT * FROM messages WHERE id = ?');
+
+function createMessage(booking_id, sender_id, text) {
+  const info = insertMessage.run(booking_id, sender_id, text);
+  return getMessageById.get(info.lastInsertRowid);
+}
+
+// --------------------------------------------------------------- signals ---
+const insertSignal = db.prepare('INSERT INTO signals (booking_id, sender_id, type, data) VALUES (?, ?, ?, ?)');
+const listSignalsSince = db.prepare('SELECT * FROM signals WHERE booking_id = ? AND id > ? ORDER BY id ASC LIMIT 200');
+const getSignalById = db.prepare('SELECT * FROM signals WHERE id = ?');
+
+function createSignal(booking_id, sender_id, type, data) {
+  const info = insertSignal.run(booking_id, sender_id, type, JSON.stringify(data ?? {}));
+  return getSignalById.get(info.lastInsertRowid);
+}
+
+// -------------------------------------------------------------- settings ---
+const getSettings = db.prepare('SELECT * FROM settings WHERE id = 1');
+const updateSettings = db.prepare(`
+  UPDATE settings SET post_fee_cents = ?, chat_fee_cents = ?, video_fee_cents = ?,
+    bkash_instructions = ?, rocket_instructions = ?, card_instructions = ?, support_contact = ?
+  WHERE id = 1`);
+
+function publicSettings(row) {
+  // NEVER expose bkash/rocket numbers here.
+  return {
+    post_fee_cents: row.post_fee_cents,
+    chat_fee_cents: row.chat_fee_cents,
+    video_fee_cents: row.video_fee_cents,
+    card_instructions: row.card_instructions || '',
+    support_contact: row.support_contact || '',
+  };
+}
+
+module.exports = {
+  db,
+  DB_PATH,
+  // users / sessions
+  getUserByEmail, getUserById, countUsers, createUser, publicUser,
+  createSession, userForToken, deleteSessionByToken,
+  // listings
+  getListingById, getListingByPaymentCode, createListing, searchApproved,
+  listMine, setListingStatus, listPending,
+  // bookings
+  getBookingById, getBookingByCode, createBooking, setBookingStatus,
+  setBookingPayment, listBookingsForUser, listAllBookings,
+  listAwaitingConfirmation, countBookingsByStatus, countListingsByStatus,
+  // messages / signals
+  createMessage, listMessages, listMessagesSince,
+  createSignal, listSignalsSince,
+  // settings
+  getSettings, updateSettings, publicSettings,
+};
