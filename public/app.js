@@ -118,6 +118,16 @@ const I18N = {
     s_bkash: 'bKash instructions', s_rocket: 'Rocket instructions', s_card: 'Card instructions', s_support: 'Support contact',
     save_settings: 'Save settings', settings_saved: 'Settings saved.',
     overview: 'Overview', ov_waiting: 'Posts waiting', ov_live: 'Live in market', ov_pay_waiting: 'Payments waiting', ov_confirmed: 'Confirmed rooms',
+    nav_profile: 'My profile', profile_title: 'My profile',
+    profile_photo: 'Profile photo', profile_photo_hint: 'JPG or PNG. The photo is resized automatically.',
+    profile_photo_change: 'Change photo', profile_photo_remove: 'Remove photo',
+    pf_name: 'Name', pf_title: 'Title', pf_title_ph: 'e.g. Garments Exporter',
+    pf_address: 'Address', pf_address_ph: 'City, Country',
+    pf_company: 'Company', pf_about: 'About', pf_bio: 'Bio', pf_bio_ph: 'A few lines about you',
+    pf_desc: 'Description', pf_desc_ph: 'About you or your business — what you sell or what you need',
+    profile_save: 'Save profile', profile_saved: 'Profile saved.',
+    profile_view: 'View my public profile', profile_posts: 'Posts',
+    profile_no_posts: 'No posts yet.', profile_not_found: 'Profile not found.',
     err_generic: 'Something went wrong. Please try again.',
     loading: 'Loading…', back_market: 'Back to market',
   },
@@ -221,6 +231,16 @@ const I18N = {
     s_bkash: 'বিকাশ নির্দেশনা', s_rocket: 'রকেট নির্দেশনা', s_card: 'কার্ড নির্দেশনা', s_support: 'সহায়তার যোগাযোগ',
     save_settings: 'সেটিংস সংরক্ষণ করুন', settings_saved: 'সেটিংস সংরক্ষিত হয়েছে।',
     overview: 'সারসংক্ষেপ', ov_waiting: 'অপেক্ষমাণ পোস্ট', ov_live: 'বাজারে লাইভ', ov_pay_waiting: 'পেমেন্টের অপেক্ষায়', ov_confirmed: 'নিশ্চিত রুম',
+    nav_profile: 'আমার প্রোফাইল', profile_title: 'আমার প্রোফাইল',
+    profile_photo: 'প্রোফাইলের ছবি', profile_photo_hint: 'JPG বা PNG। ছবি নিজে থেকে ছোট করা হবে।',
+    profile_photo_change: 'ছবি বদলান', profile_photo_remove: 'ছবি সরান',
+    pf_name: 'নাম', pf_title: 'পদবি', pf_title_ph: 'যেমন: গার্মেন্টস রপ্তানিকারক',
+    pf_address: 'ঠিকানা', pf_address_ph: 'শহর, দেশ',
+    pf_company: 'কোম্পানি', pf_about: 'সম্পর্কে', pf_bio: 'বায়ো', pf_bio_ph: 'আপনার সম্পর্কে কয়েক লাইন',
+    pf_desc: 'বিবরণ', pf_desc_ph: 'আপনি বা আপনার ব্যবসা সম্পর্কে — কী বিক্রি করেন বা কী দরকার',
+    profile_save: 'প্রোফাইল সংরক্ষণ করুন', profile_saved: 'প্রোফাইল সংরক্ষিত হয়েছে।',
+    profile_view: 'আমার পাবলিক প্রোফাইল দেখুন', profile_posts: 'পোস্ট',
+    profile_no_posts: 'এখনো কোনো পোস্ট নেই।', profile_not_found: 'প্রোফাইল পাওয়া যায়নি।',
     err_generic: 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।',
     loading: 'লোড হচ্ছে…', back_market: 'বাজারে ফিরুন',
   },
@@ -301,7 +321,11 @@ function updateHeader() {
   document.getElementById('logoutBtn').classList.toggle('hidden', !logged);
   const chip = document.getElementById('userChip');
   chip.classList.toggle('hidden', !logged);
-  if (logged) chip.textContent = user.name || user.email;
+  if (logged) {
+    chip.textContent = user.name || user.email;
+    chip.title = t('nav_profile');
+    chip.style.cursor = 'pointer';
+  }
   document.getElementById('ownerBtn').classList.toggle('hidden', !(logged && user.is_owner));
   document.getElementById('ownerTab').classList.toggle('hidden', !(logged && user.is_owner));
 }
@@ -420,7 +444,7 @@ function listingCard(l) {
     <div class="listing-body">
       ${kindLine}
       <h3 class="listing-title">${esc(l.title)}</h3>
-      <p class="listing-sub">${esc(l.seller_name || '')}${l.seller_name ? ' · ' : ''}${esc(catName(l.category))}</p>
+      <p class="listing-sub">${l.seller_id ? `<a class="seller-link" href="#/profile/${encodeURIComponent(l.seller_id)}">${esc(l.seller_name || '')}</a>${l.seller_name ? ' · ' : ''}` : `${esc(l.seller_name || '')}${l.seller_name ? ' · ' : ''}`}${esc(catName(l.category))}</p>
       <p class="listing-desc clamp3 muted">${esc(l.description || '')}</p>
       <p class="listing-price">${esc(l.price != null ? (l.currency || 'USD') + ' ' + l.price : '')} <span class="muted small">${esc(l.quantity || '')} ${esc(l.unit || '')}</span></p>
       <div class="listing-actions">
@@ -712,6 +736,140 @@ function viewSupport() {
   app.innerHTML = `<div class="narrow"><h1>${esc(t('support_title'))}</h1><div class="card">
     ${contact ? `<p><strong>${esc(t('support_contact'))}:</strong></p><p>${contact}</p>` : `<p>${esc(t('support_none'))}</p>`}
   </div></div>`;
+}
+
+/* ---------- Profiles ---------- */
+function profilePhotoHTML(p, cls) {
+  const c = cls || 'profile-photo';
+  if (p && p.photo) return `<img class="${c}" src="${esc(p.photo)}" alt="${esc(p.name || '')}">`;
+  const initial = ((p && p.name) || '?').trim().charAt(0).toUpperCase();
+  return `<span class="${c} profile-photo--fallback" aria-hidden="true">${esc(initial)}</span>`;
+}
+function roleBadge(role) {
+  return role === 'buyer'
+    ? `<span class="badge badge-request">${esc(t('role_buyer'))}</span>`
+    : `<span class="badge badge-offer">${esc(t('role_seller'))}</span>`;
+}
+// Resize a photo file to max 400px wide JPEG (quality 0.82) and return a data URL.
+function resizePhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 400;
+      const scale = Math.min(1, maxW / img.naturalWidth);
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(img.src); reject(new Error(t('err_generic'))); };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function viewMyProfile() {
+  if (!user) {
+    app.innerHTML = `<div class="narrow"><h1>${esc(t('profile_title'))}</h1><p>${esc(t('login_needed'))}</p><button class="btn btn-primary" id="pfLogin">${esc(t('nav_login'))}</button></div>`;
+    document.getElementById('pfLogin').addEventListener('click', () => openAuth('login'));
+    return;
+  }
+  const u = user;
+  app.innerHTML = `<div class="narrow"><h1>${esc(t('profile_title'))}</h1>
+  <p><a class="btn btn-ghost btn-sm" href="#/profile/${encodeURIComponent(u.id)}">${esc(t('profile_view'))}</a></p>
+  <form id="pfForm" class="card">
+    <div class="field"><label>${esc(t('profile_photo'))}</label>
+      <div class="photo-row">
+        <span id="pfPreview">${profilePhotoHTML(u, 'profile-photo profile-photo--sm')}</span>
+        <span>
+          <label class="btn btn-sm" for="pfPhotoInput">${esc(t('profile_photo_change'))}</label>
+          <input id="pfPhotoInput" type="file" accept="image/*" class="hidden">
+          <button class="btn btn-sm btn-ghost" type="button" id="pfPhotoRemove">${esc(t('profile_photo_remove'))}</button>
+        </span>
+      </div>
+      <p class="muted small">${esc(t('profile_photo_hint'))}</p>
+    </div>
+    <div class="field"><label for="pfName">${esc(t('pf_name'))}</label><input id="pfName" required maxlength="120" value="${esc(u.name || '')}"></div>
+    <div class="field"><label for="pfTitle">${esc(t('pf_title'))}</label><input id="pfTitle" maxlength="120" placeholder="${esc(t('pf_title_ph'))}" value="${esc(u.title || '')}"></div>
+    <div class="field"><label for="pfCompany">${esc(t('pf_company'))}</label><input id="pfCompany" maxlength="120" value="${esc(u.company || '')}"></div>
+    <div class="field"><label for="pfAddress">${esc(t('pf_address'))}</label><input id="pfAddress" maxlength="300" placeholder="${esc(t('pf_address_ph'))}" value="${esc(u.address || '')}"></div>
+    <div class="field"><label for="pfBio">${esc(t('pf_bio'))}</label><textarea id="pfBio" maxlength="500" placeholder="${esc(t('pf_bio_ph'))}">${esc(u.bio || '')}</textarea></div>
+    <div class="field"><label for="pfAbout">${esc(t('pf_about'))}</label><textarea id="pfAbout" maxlength="1000">${esc(u.about || '')}</textarea></div>
+    <div class="field"><label for="pfDesc">${esc(t('pf_desc'))}</label><textarea id="pfDesc" maxlength="5000" placeholder="${esc(t('pf_desc_ph'))}">${esc(u.description || '')}</textarea></div>
+    <p id="pfError" class="error hidden"></p>
+    <button class="btn btn-primary btn-block" type="submit">${esc(t('profile_save'))}</button>
+  </form></div>`;
+  let photoData = u.photo || '';
+  const input = document.getElementById('pfPhotoInput');
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    try {
+      photoData = await resizePhoto(file);
+      document.getElementById('pfPreview').innerHTML = profilePhotoHTML({ photo: photoData, name: u.name }, 'profile-photo profile-photo--sm');
+    } catch (e) { toast(e.message); }
+    input.value = '';
+  });
+  document.getElementById('pfPhotoRemove').addEventListener('click', () => {
+    photoData = '';
+    document.getElementById('pfPreview').innerHTML = profilePhotoHTML({ photo: '', name: u.name }, 'profile-photo profile-photo--sm');
+  });
+  document.getElementById('pfForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('pfError');
+    errEl.classList.add('hidden');
+    const body = {
+      name: document.getElementById('pfName').value.trim(),
+      photo: photoData,
+      title: document.getElementById('pfTitle').value.trim(),
+      company: document.getElementById('pfCompany').value.trim(),
+      address: document.getElementById('pfAddress').value.trim(),
+      bio: document.getElementById('pfBio').value.trim(),
+      about: document.getElementById('pfAbout').value.trim(),
+      description: document.getElementById('pfDesc').value.trim(),
+    };
+    try {
+      const res = await api('/api/profile', { method: 'POST', body: JSON.stringify(body) });
+      user = res.user || user;
+      updateHeader();
+      toast(t('profile_saved'));
+      route();
+    } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
+  });
+}
+
+async function viewProfile(id) {
+  app.innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+  let data;
+  try {
+    data = await api('/api/users/' + encodeURIComponent(id) + '/profile');
+  } catch (e) {
+    app.innerHTML = `<div class="narrow"><h1>${esc(t('profile_title'))}</h1><p class="error">${esc(e.message || t('profile_not_found'))}</p></div>`;
+    return;
+  }
+  const p = data.profile || {};
+  const items = Array.isArray(data.listings) ? data.listings : [];
+  app.innerHTML = `
+  <div class="narrow">
+    <div class="card profile-head">
+      ${profilePhotoHTML(p)}
+      <div class="profile-meta">
+        <h1 class="profile-name">${esc(p.name || '')}</h1>
+        ${p.title ? `<p class="profile-title">${esc(p.title)}</p>` : ''}
+        <p>${roleBadge(p.role)}${p.company ? ` <span class="muted">· ${esc(p.company)}</span>` : ''}</p>
+        ${p.address ? `<p class="muted">${esc(p.address)}</p>` : ''}
+      </div>
+    </div>
+    ${p.bio ? `<div class="card"><p class="profile-bio">${esc(p.bio)}</p></div>` : ''}
+    ${p.about ? `<div class="card"><h3>${esc(t('pf_about'))}</h3><p>${esc(p.about)}</p></div>` : ''}
+    ${p.description ? `<div class="card"><h3>${esc(t('pf_desc'))}</h3><p style="white-space:pre-wrap">${esc(p.description)}</p></div>` : ''}
+    <div class="section"><h2>${esc(t('profile_posts'))}</h2>
+      <div id="pfListings">${items.length ? `<div class="grid grid-3">${items.map(listingCard).join('')}</div>` : `<div class="empty">${esc(t('profile_no_posts'))}</div>`}</div>
+    </div>
+  </div>`;
+  bindBookOpenButtons(document.getElementById('pfListings'));
 }
 
 /* ---------- Owner panel ---------- */
@@ -1142,6 +1300,8 @@ function route() {
   else if (page === '') viewHome();
   else if (page === 'post') viewPost();
   else if (page === 'my-posts') viewMyPosts();
+  else if (page === 'my-profile') viewMyProfile();
+  else if (page === 'profile') viewProfile(parts[1] || '');
   else if (page === 'deal') viewDeal(parts[1] || '');
   else if (page === 'calculator') viewCalculator();
   else if (page === 'documents') viewDocuments();
@@ -1163,6 +1323,7 @@ async function init() {
   });
   document.getElementById('ownerBtn').addEventListener('click', () => { location.hash = '#/owner'; });
   document.getElementById('ownerTab').addEventListener('click', () => { location.hash = '#/owner'; });
+  document.getElementById('userChip').addEventListener('click', () => { location.hash = '#/my-profile'; });
   document.getElementById('loginBtn').addEventListener('click', () => openAuth('login'));
   document.getElementById('signupBtn').addEventListener('click', () => openAuth('signup'));
   document.getElementById('logoutBtn').addEventListener('click', doLogout);
