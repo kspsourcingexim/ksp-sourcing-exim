@@ -49,21 +49,25 @@ Owner-only routes (`/api/admin/*`, approve/reject, confirm-payment) enforce
 
 | Action | Fee |
 |---|---|
-| Post a listing | $1 (100¢) |
-| Chat meeting | $2 (200¢) |
+| Account (seller or buyer) | Free |
+| Post a listing | Free (owner approval still required before it goes live) |
+| Chat meeting | $2 (200¢) per 5-message pack |
 | Video meeting | $5 (500¢), no time limit |
 
-Payment is manual: after creating a listing/booking the API returns the
-bKash/Rocket instructions and a payment code (listing: `KSP-XXXXXX`;
-booking: the `meeting_code`). The buyer/seller sends money and submits the
-transaction ID; the owner confirms in the admin panel, and only then does
-the chat/video room open. Card instructions are empty until the owner adds a
-payment link (e.g. Payoneer) in Fee & payment settings.
+Payment is manual: after creating a booking the API returns the bKash/Rocket
+instructions and a payment code (the `meeting_code`). The buyer sends money
+and submits the transaction ID; the owner confirms in the admin panel, and
+only then does the chat/video room open. A confirmed chat booking grants 5
+messages in the room; when they are used up the buyer buys another $2 pack
+(`POST /api/bookings/:id/buy-pack`, same manual payment flow, owner confirms
+and the room gets 5 more messages). Video rooms have unlimited messages.
+Card instructions are empty until the owner adds a payment link (e.g.
+Payoneer) in Fee & payment settings.
 
 **Privacy:** the owner's bKash/Rocket number (`01851133948`) is returned only
-to the seller who created a listing or the buyer who created a booking.
-`GET /api/settings` (public) exposes fees, card instructions and support
-contact only — never the bKash/Rocket number.
+to the buyer who created a booking or a message pack. `GET /api/settings`
+(public) exposes fees, card instructions and support contact only — never the
+bKash/Rocket number.
 
 ## API summary
 
@@ -71,13 +75,18 @@ contact only — never the bKash/Rocket number.
 - Auth: `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`,
   `POST /api/auth/logout` — Bearer token sessions, scrypt password hashing.
 - Listings: `GET /api/listings?q=&category=&type=` (approved only, public),
-  `POST /api/listings` (auth; starts `pending`, $1 fee, returns payment
-  instructions), `GET /api/listings/mine`,
+  `POST /api/listings` (auth; free, starts `pending`, no payment), `GET /api/listings/mine`,
   `POST /api/listings/:id/approve` / `:id/reject` (owner).
 - Bookings: `POST /api/bookings` (auth buyer; chat $2 / video $5, returns
   meeting code + payment instructions), `POST /api/bookings/:id/submit-payment`
   (buyer), `GET /api/bookings/mine`, `GET /api/admin/bookings` (owner),
-  `POST /api/bookings/:id/confirm-payment` / `:id/decline` (owner).
+  `POST /api/bookings/:id/confirm-payment` / `:id/decline` (owner). A
+  confirmed chat booking grants 5 messages.
+- Message packs ($2 = 5 messages, chat rooms only): `POST
+  /api/bookings/:id/buy-pack` (buyer), `POST
+  /api/message-packs/:id/submit-payment` (buyer), `POST
+  /api/message-packs/:id/confirm-payment` / `:id/decline` (owner — confirming
+  adds 5 messages to the room).
 - Deal room (confirmed bookings only, participants + owner):
   `GET /api/bookings/:code/room`, `GET|POST /api/bookings/:code/messages?since=`,
   `GET|POST /api/bookings/:code/signals?since=` (plain HTTP polling for
