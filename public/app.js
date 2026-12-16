@@ -17,6 +17,177 @@ const CATEGORIES = [
 const CAT_IMG = {};
 CATEGORIES.forEach((c) => { CAT_IMG[c.key] = c.img; });
 
+// International dial codes — Bangladesh first, then alphabetical by name.
+const COUNTRY_CODES = [
+  { name: 'Bangladesh', code: '+880' },
+  { name: 'Afghanistan', code: '+93' },
+  { name: 'Albania', code: '+355' },
+  { name: 'Algeria', code: '+213' },
+  { name: 'Andorra', code: '+376' },
+  { name: 'Angola', code: '+244' },
+  { name: 'Argentina', code: '+54' },
+  { name: 'Armenia', code: '+374' },
+  { name: 'Australia', code: '+61' },
+  { name: 'Austria', code: '+43' },
+  { name: 'Azerbaijan', code: '+994' },
+  { name: 'Bahrain', code: '+973' },
+  { name: 'Barbados', code: '+1246' },
+  { name: 'Belarus', code: '+375' },
+  { name: 'Belgium', code: '+32' },
+  { name: 'Belize', code: '+501' },
+  { name: 'Benin', code: '+229' },
+  { name: 'Bhutan', code: '+975' },
+  { name: 'Bolivia', code: '+591' },
+  { name: 'Bosnia and Herzegovina', code: '+387' },
+  { name: 'Botswana', code: '+267' },
+  { name: 'Brazil', code: '+55' },
+  { name: 'Brunei', code: '+673' },
+  { name: 'Bulgaria', code: '+359' },
+  { name: 'Burkina Faso', code: '+226' },
+  { name: 'Burundi', code: '+257' },
+  { name: 'Cambodia', code: '+855' },
+  { name: 'Cameroon', code: '+237' },
+  { name: 'Canada', code: '+1' },
+  { name: 'Chad', code: '+235' },
+  { name: 'Chile', code: '+56' },
+  { name: 'China', code: '+86' },
+  { name: 'Colombia', code: '+57' },
+  { name: 'Congo (DRC)', code: '+243' },
+  { name: 'Congo (Republic)', code: '+242' },
+  { name: 'Costa Rica', code: '+506' },
+  { name: 'Croatia', code: '+385' },
+  { name: 'Cuba', code: '+53' },
+  { name: 'Cyprus', code: '+357' },
+  { name: 'Czech Republic', code: '+420' },
+  { name: 'Denmark', code: '+45' },
+  { name: 'Djibouti', code: '+253' },
+  { name: 'Dominican Republic', code: '+1809' },
+  { name: 'Ecuador', code: '+593' },
+  { name: 'Egypt', code: '+20' },
+  { name: 'El Salvador', code: '+503' },
+  { name: 'Estonia', code: '+372' },
+  { name: 'Ethiopia', code: '+251' },
+  { name: 'Fiji', code: '+679' },
+  { name: 'Finland', code: '+358' },
+  { name: 'France', code: '+33' },
+  { name: 'Gabon', code: '+241' },
+  { name: 'Gambia', code: '+220' },
+  { name: 'Georgia', code: '+995' },
+  { name: 'Germany', code: '+49' },
+  { name: 'Ghana', code: '+233' },
+  { name: 'Greece', code: '+30' },
+  { name: 'Guatemala', code: '+502' },
+  { name: 'Guinea', code: '+224' },
+  { name: 'Guyana', code: '+592' },
+  { name: 'Haiti', code: '+509' },
+  { name: 'Honduras', code: '+504' },
+  { name: 'Hong Kong', code: '+852' },
+  { name: 'Hungary', code: '+36' },
+  { name: 'Iceland', code: '+354' },
+  { name: 'India', code: '+91' },
+  { name: 'Indonesia', code: '+62' },
+  { name: 'Iran', code: '+98' },
+  { name: 'Iraq', code: '+964' },
+  { name: 'Ireland', code: '+353' },
+  { name: 'Israel', code: '+972' },
+  { name: 'Italy', code: '+39' },
+  { name: 'Ivory Coast', code: '+225' },
+  { name: 'Jamaica', code: '+1876' },
+  { name: 'Japan', code: '+81' },
+  { name: 'Jordan', code: '+962' },
+  { name: 'Kazakhstan', code: '+7' },
+  { name: 'Kenya', code: '+254' },
+  { name: 'Kuwait', code: '+965' },
+  { name: 'Kyrgyzstan', code: '+996' },
+  { name: 'Laos', code: '+856' },
+  { name: 'Latvia', code: '+371' },
+  { name: 'Lebanon', code: '+961' },
+  { name: 'Lesotho', code: '+266' },
+  { name: 'Liberia', code: '+231' },
+  { name: 'Libya', code: '+218' },
+  { name: 'Lithuania', code: '+370' },
+  { name: 'Luxembourg', code: '+352' },
+  { name: 'Macau', code: '+853' },
+  { name: 'Madagascar', code: '+261' },
+  { name: 'Malawi', code: '+265' },
+  { name: 'Malaysia', code: '+60' },
+  { name: 'Maldives', code: '+960' },
+  { name: 'Mali', code: '+223' },
+  { name: 'Malta', code: '+356' },
+  { name: 'Mauritania', code: '+222' },
+  { name: 'Mauritius', code: '+230' },
+  { name: 'Mexico', code: '+52' },
+  { name: 'Moldova', code: '+373' },
+  { name: 'Mongolia', code: '+976' },
+  { name: 'Montenegro', code: '+382' },
+  { name: 'Morocco', code: '+212' },
+  { name: 'Mozambique', code: '+258' },
+  { name: 'Myanmar', code: '+95' },
+  { name: 'Namibia', code: '+264' },
+  { name: 'Nepal', code: '+977' },
+  { name: 'Netherlands', code: '+31' },
+  { name: 'New Zealand', code: '+64' },
+  { name: 'Nicaragua', code: '+505' },
+  { name: 'Niger', code: '+227' },
+  { name: 'Nigeria', code: '+234' },
+  { name: 'North Macedonia', code: '+389' },
+  { name: 'Norway', code: '+47' },
+  { name: 'Oman', code: '+968' },
+  { name: 'Pakistan', code: '+92' },
+  { name: 'Palestine', code: '+970' },
+  { name: 'Panama', code: '+507' },
+  { name: 'Papua New Guinea', code: '+675' },
+  { name: 'Paraguay', code: '+595' },
+  { name: 'Peru', code: '+51' },
+  { name: 'Philippines', code: '+63' },
+  { name: 'Poland', code: '+48' },
+  { name: 'Portugal', code: '+351' },
+  { name: 'Puerto Rico', code: '+1787' },
+  { name: 'Qatar', code: '+974' },
+  { name: 'Romania', code: '+40' },
+  { name: 'Russia', code: '+7' },
+  { name: 'Rwanda', code: '+250' },
+  { name: 'Saudi Arabia', code: '+966' },
+  { name: 'Senegal', code: '+221' },
+  { name: 'Serbia', code: '+381' },
+  { name: 'Seychelles', code: '+248' },
+  { name: 'Sierra Leone', code: '+232' },
+  { name: 'Singapore', code: '+65' },
+  { name: 'Slovakia', code: '+421' },
+  { name: 'Slovenia', code: '+386' },
+  { name: 'Somalia', code: '+252' },
+  { name: 'South Africa', code: '+27' },
+  { name: 'South Korea', code: '+82' },
+  { name: 'South Sudan', code: '+211' },
+  { name: 'Spain', code: '+34' },
+  { name: 'Sri Lanka', code: '+94' },
+  { name: 'Sudan', code: '+249' },
+  { name: 'Sweden', code: '+46' },
+  { name: 'Switzerland', code: '+41' },
+  { name: 'Syria', code: '+963' },
+  { name: 'Taiwan', code: '+886' },
+  { name: 'Tajikistan', code: '+992' },
+  { name: 'Tanzania', code: '+255' },
+  { name: 'Thailand', code: '+66' },
+  { name: 'Togo', code: '+228' },
+  { name: 'Trinidad and Tobago', code: '+1868' },
+  { name: 'Tunisia', code: '+216' },
+  { name: 'Turkey', code: '+90' },
+  { name: 'Turkmenistan', code: '+993' },
+  { name: 'Uganda', code: '+256' },
+  { name: 'Ukraine', code: '+380' },
+  { name: 'United Arab Emirates', code: '+971' },
+  { name: 'United Kingdom', code: '+44' },
+  { name: 'United States', code: '+1' },
+  { name: 'Uruguay', code: '+598' },
+  { name: 'Uzbekistan', code: '+998' },
+  { name: 'Venezuela', code: '+58' },
+  { name: 'Vietnam', code: '+84' },
+  { name: 'Yemen', code: '+967' },
+  { name: 'Zambia', code: '+260' },
+  { name: 'Zimbabwe', code: '+263' },
+];
+
 const I18N = {
   en: {
     nav_home: 'Home', nav_market: 'Market', nav_post: 'Post', nav_book: 'Book', nav_deal: 'Chat and video', nav_deal_short: 'Chat',
@@ -125,9 +296,34 @@ const I18N = {
     pf_address: 'Address', pf_address_ph: 'City, Country',
     pf_company: 'Company', pf_about: 'About', pf_bio: 'Bio', pf_bio_ph: 'A few lines about you',
     pf_desc: 'Description', pf_desc_ph: 'About you or your business — what you sell or what you need',
+    pf_phone: 'Phone number', pf_phone_ph: 'e.g. 1XXXXXXXXX',
+    pf_phone_hint: 'With your country code, so buyers and sellers from any country can call you.',
+    pf_country: 'Country', pf_phone_invalid: 'Enter a valid phone number with a country code (e.g. +880 1XXXXXXXXX).',
     profile_save: 'Save profile', profile_saved: 'Profile saved.',
     profile_view: 'View my public profile', profile_posts: 'Posts',
     profile_no_posts: 'No posts yet.', profile_not_found: 'Profile not found.',
+    nav_profiles: 'Profiles',
+    profiles_title: 'Profiles', profiles_sub: 'Buyers and sellers on KSP Sourcing EXIM.',
+    profiles_search: 'Search by name, title or address…',
+    profiles_all: 'Everyone', profiles_sellers: 'Sellers', profiles_buyers: 'Buyers',
+    profiles_empty: 'No profiles yet.', profiles_view_all: 'View all profiles',
+    verify_title: 'Verify your account',
+    verify_sub: 'Verify your email and phone number to post listings and book chats or video calls. Browsing is free for everyone.',
+    verify_email: 'Email', verify_phone: 'Phone number',
+    verify_email_done: 'Email verified', verify_phone_done: 'Phone verified',
+    verify_email_pending: 'Email not verified', verify_phone_pending: 'Phone not verified',
+    verify_send_code: 'Send code', verify_resend: 'Send a new code',
+    verify_code_ph: '6-digit code', verify_confirm: 'Verify',
+    verify_email_sent: 'Code sent! Check your email.',
+    verify_email_done_msg: 'Your email is verified.',
+    verify_phone_done_msg: 'Your phone number is verified.',
+    verify_setup_email: 'Email verification is being set up — the owner will switch it on soon.',
+    verify_setup_phone: 'Phone verification is being set up — the owner will switch it on soon.',
+    verify_phone_send: 'Send SMS code',
+    verify_phone_hint: 'We will text a code to the phone number on your profile. Make sure it is correct first.',
+    verify_phone_no_number: 'Add your phone number to your profile first, then verify it.',
+    verify_not_verified: 'Please verify your email and phone number first — open My profile to verify.',
+    badge_verified: 'Verified', badge_email: 'Email verified', badge_phone: 'Phone verified',
     err_generic: 'Something went wrong. Please try again.',
     loading: 'Loading…', back_market: 'Back to market',
   },
@@ -238,9 +434,34 @@ const I18N = {
     pf_address: 'ঠিকানা', pf_address_ph: 'শহর, দেশ',
     pf_company: 'কোম্পানি', pf_about: 'সম্পর্কে', pf_bio: 'বায়ো', pf_bio_ph: 'আপনার সম্পর্কে কয়েক লাইন',
     pf_desc: 'বিবরণ', pf_desc_ph: 'আপনি বা আপনার ব্যবসা সম্পর্কে — কী বিক্রি করেন বা কী দরকার',
+    pf_phone: 'ফোন নম্বর', pf_phone_ph: 'যেমন: 1XXXXXXXXX',
+    pf_phone_hint: 'দেশের কোডসহ, যাতে যেকোনো দেশের ক্রেতা-বিক্রেতা আপনাকে কল করতে পারে।',
+    pf_country: 'দেশ', pf_phone_invalid: 'দেশের কোডসহ সঠিক ফোন নম্বর দিন (যেমন: +880 1XXXXXXXXX)।',
     profile_save: 'প্রোফাইল সংরক্ষণ করুন', profile_saved: 'প্রোফাইল সংরক্ষিত হয়েছে।',
     profile_view: 'আমার পাবলিক প্রোফাইল দেখুন', profile_posts: 'পোস্ট',
     profile_no_posts: 'এখনো কোনো পোস্ট নেই।', profile_not_found: 'প্রোফাইল পাওয়া যায়নি।',
+    nav_profiles: 'প্রোফাইল',
+    profiles_title: 'প্রোফাইল', profiles_sub: 'KSP Sourcing EXIM-এর ক্রেতা ও বিক্রেতারা।',
+    profiles_search: 'নাম, পদবি বা ঠিকানা দিয়ে খুঁজুন…',
+    profiles_all: 'সবাই', profiles_sellers: 'বিক্রেতা', profiles_buyers: 'ক্রেতা',
+    profiles_empty: 'এখনো কোনো প্রোফাইল নেই।', profiles_view_all: 'সব প্রোফাইল দেখুন',
+    verify_title: 'অ্যাকাউন্ট যাচাই করুন',
+    verify_sub: 'পোস্ট করতে ও চ্যাট বা ভিডিও কল বুক করতে আপনার ইমেইল ও ফোন নম্বর যাচাই করুন। ব্রাউজ করা সবার জন্য ফ্রি।',
+    verify_email: 'ইমেইল', verify_phone: 'ফোন নম্বর',
+    verify_email_done: 'ইমেইল যাচাই হয়েছে', verify_phone_done: 'ফোন যাচাই হয়েছে',
+    verify_email_pending: 'ইমেইল যাচাই হয়নি', verify_phone_pending: 'ফোন যাচাই হয়নি',
+    verify_send_code: 'কোড পাঠান', verify_resend: 'নতুন কোড পাঠান',
+    verify_code_ph: '৬ সংখ্যার কোড', verify_confirm: 'যাচাই করুন',
+    verify_email_sent: 'কোড পাঠানো হয়েছে! আপনার ইমেইল দেখুন।',
+    verify_email_done_msg: 'আপনার ইমেইল যাচাই হয়েছে।',
+    verify_phone_done_msg: 'আপনার ফোন নম্বর যাচাই হয়েছে।',
+    verify_setup_email: 'ইমেইল যাচাই সেট আপ করা হচ্ছে — মালিক শীঘ্রই এটি চালু করবেন।',
+    verify_setup_phone: 'ফোন যাচাই সেট আপ করা হচ্ছে — মালিক শীঘ্রই এটি চালু করবেন।',
+    verify_phone_send: 'SMS কোড পাঠান',
+    verify_phone_hint: 'আপনার প্রোফাইলের ফোন নম্বরে কোড পাঠানো হবে। প্রথমে নম্বরটি ঠিক আছে কি না দেখুন।',
+    verify_phone_no_number: 'প্রথমে আপনার প্রোফাইলে ফোন নম্বর যোগ করুন, তারপর যাচাই করুন।',
+    verify_not_verified: 'প্রথমে আপনার ইমেইল ও ফোন নম্বর যাচাই করুন — যাচাই করতে আমার প্রোফাইল খুলুন।',
+    badge_verified: 'যাচাইকৃত', badge_email: 'ইমেইল যাচাই হয়েছে', badge_phone: 'ফোন যাচাই হয়েছে',
     err_generic: 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।',
     loading: 'লোড হচ্ছে…', back_market: 'বাজারে ফিরুন',
   },
@@ -255,6 +476,7 @@ const money = (cents) => '$' + (Number(cents || 0) / 100).toFixed(2);
 
 let user = null;
 let settings = null;
+let appConfig = null; // { email_configured, phone_configured, firebase } from /api/config
 let currentRoute = null;
 let roomTimers = [];
 let pc = null, localStream = null;
@@ -409,7 +631,8 @@ async function viewHome() {
     <div class="card price-card"><div class="price-label">${esc(t('price_card_chat'))}</div><div class="price-value">US$2.00 <small>${esc(t('price_chat_per'))}</small></div><p class="muted">${esc(t('price_chat_d'))}</p></div>
     <div class="card price-card price-card--featured"><div class="price-label">${esc(t('price_card_video'))}</div><div class="price-value">US$5.00 <small>${esc(t('price_video_per'))}</small></div><p class="muted">${esc(t('price_video_d'))}</p></div>
   </div></section>
-  <section class="section"><h2>${esc(t('cats_title'))}</h2><div class="cat-grid">${cats}</div></section>
+  <section class="section"><h2>${esc(t('cats_title'))}</h2><div class="cat-grid">${cats}</div>
+  <p><a class="btn btn-ghost" href="#/profiles">${esc(t('profiles_view_all'))}</a></p></section>
   <section class="section"><h2>${esc(t('how_title'))}</h2><div class="steps">
     <div class="step"><div class="step-num step-num--accent">1</div><h3>${esc(t('how_1'))}</h3></div>
     <div class="step"><div class="step-num step-num--red">2</div><h3>${esc(t('how_2'))}</h3></div>
@@ -461,6 +684,7 @@ async function viewMarket() {
     CATEGORIES.map((c) => `<button type="button" class="pill pill-cat" data-cat="${c.key}">${esc(lang === 'bn' ? c.bn : c.en)}</button>`)).join('');
   app.innerHTML = `<h1>${esc(t('market_title'))}</h1>
   <p class="market-price-line">${esc(t('market_price_line'))}</p>
+  <p><a class="btn btn-ghost btn-sm" href="#/profiles">${esc(t('profiles_view_all'))}</a></p>
   <div class="filters">
     <input id="fQ" type="search" placeholder="${esc(t('market_search'))}" value="${esc(q0)}">
   </div>
@@ -483,8 +707,15 @@ async function viewMarket() {
       if (curQ) qs.set('q', curQ); if (curCat) qs.set('category', curCat); if (curType) qs.set('type', curType);
       const list = await api('/api/listings?' + qs.toString());
       const items = Array.isArray(list) ? list : (list.listings || []);
+      // Sell offers and buy requests stay visually separated: each gets its
+      // own section. A type pill shows only that section.
+      const section = (rows, title) => rows.length
+        ? `<div class="section"><h2>${esc(title)}</h2><div class="grid grid-3">${rows.map(listingCard).join('')}</div></div>` : '';
       box.innerHTML = items.length
-        ? `<div class="grid grid-3">${items.map(listingCard).join('')}</div>`
+        ? (curType === 'offer' ? section(items, t('market_type_offer'))
+          : curType === 'request' ? section(items, t('market_type_request'))
+          : section(items.filter((l) => l.type === 'offer'), t('market_type_offer'))
+            + section(items.filter((l) => l.type === 'request'), t('market_type_request')))
         : `<div class="empty"><h3>${esc(t('market_empty_title'))}</h3><p>${esc(t('no_listings'))}</p><a class="btn btn-primary" href="#/post">${esc(t('market_empty_cta'))}</a></div>
            <p class="notice-gold">${esc(t('trade_note'))}</p>`;
       bindBookOpenButtons(box);
@@ -551,6 +782,11 @@ function bindBookOpenButtons(root) {
 }
 function openBookModal(listingId) {
   if (!user) { openAuth('login'); toast(t('login_needed')); return; }
+  if (!user.verified) {
+    toast(t('verify_not_verified'));
+    showMsg(t('verify_title'), `<p>${esc(t('verify_not_verified'))}</p><p><a class="btn btn-primary" href="#/my-profile">${esc(t('verify_title'))}</a></p>`);
+    return;
+  }
   let kind = 'chat';
   const chatFee = settings ? settings.chat_fee_cents : 200;
   const videoFee = settings ? settings.video_fee_cents : 500;
@@ -603,6 +839,12 @@ function viewPost() {
   if (!user) {
     app.innerHTML = `<div class="narrow"><h1>${esc(t('post_title'))}</h1><p>${esc(t('login_needed'))}</p><button class="btn btn-primary" id="postLogin">${esc(t('nav_login'))}</button></div>`;
     document.getElementById('postLogin').addEventListener('click', () => openAuth('login'));
+    return;
+  }
+  if (!user.verified) {
+    app.innerHTML = `<div class="narrow"><h1>${esc(t('post_title'))}</h1>
+      <div class="card"><p>${esc(t('verify_not_verified'))}</p>
+      <p><a class="btn btn-primary" href="#/my-profile">${esc(t('verify_title'))}</a></p></div></div>`;
     return;
   }
   app.innerHTML = `<div class="narrow"><h1>${esc(t('post_title'))}</h1>
@@ -750,6 +992,49 @@ function roleBadge(role) {
     ? `<span class="badge badge-request">${esc(t('role_buyer'))}</span>`
     : `<span class="badge badge-offer">${esc(t('role_seller'))}</span>`;
 }
+// Verification badges: a full "Verified" badge when both email and phone
+// are verified, otherwise small badges for whichever one is done.
+function verifiedBadgesHTML(u) {
+  if (!u) return '';
+  if (u.verified) return ` <span class="badge badge-verified">✓ ${esc(t('badge_verified'))}</span>`;
+  const parts = [];
+  if (u.email_verified) parts.push(`<span class="badge badge-partial">✓ ${esc(t('badge_email'))}</span>`);
+  if (u.phone_verified) parts.push(`<span class="badge badge-partial">✓ ${esc(t('badge_phone'))}</span>`);
+  return parts.length ? ' ' + parts.join(' ') : '';
+}
+
+/* ---------- Firebase (phone verification, loaded only when needed) ---------- */
+// The Firebase JS SDK (compat build) is loaded lazily from Google's CDN and
+// only when the user opens the phone-verification step — and only when the
+// server says Firebase is configured. Nothing loads when it is not set up.
+let firebaseLoadPromise = null;
+let firebaseApp = null;
+function loadFirebase() {
+  if (firebaseLoadPromise) return firebaseLoadPromise;
+  firebaseLoadPromise = new Promise((resolve, reject) => {
+    if (window.firebase && window.firebase.auth) return resolve(window.firebase);
+    const load = (src) => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res;
+      s.onerror = () => rej(new Error(t('err_generic')));
+      document.head.appendChild(s);
+    });
+    (async () => {
+      try {
+        await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+        await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+        resolve(window.firebase);
+      } catch (e) { reject(e); }
+    })();
+  });
+  return firebaseLoadPromise;
+}
+async function getFirebaseAuth() {
+  if (!appConfig || !appConfig.firebase) throw new Error(t('verify_setup_phone'));
+  const fb = await loadFirebase();
+  if (!firebaseApp) firebaseApp = fb.initializeApp(appConfig.firebase);
+  return firebaseApp.auth();
+}
 // Resize a photo file to max 400px wide JPEG (quality 0.82) and return a data URL.
 function resizePhoto(file) {
   return new Promise((resolve, reject) => {
@@ -779,6 +1064,39 @@ function viewMyProfile() {
   const u = user;
   app.innerHTML = `<div class="narrow"><h1>${esc(t('profile_title'))}</h1>
   <p><a class="btn btn-ghost btn-sm" href="#/profile/${encodeURIComponent(u.id)}">${esc(t('profile_view'))}</a></p>
+  <div class="card verify-box">
+    <h3>${esc(t('verify_title'))}</h3>
+    <p class="muted small">${esc(t('verify_sub'))}</p>
+    <div class="verify-row">
+      <p><strong>${esc(t('verify_email'))}:</strong> ${esc(u.email)} ${u.email_verified ? `<span class="badge badge-verified">✓ ${esc(t('verify_email_done'))}</span>` : `<span class="badge badge-partial">${esc(t('verify_email_pending'))}</span>`}</p>
+      ${u.email_verified ? `<p class="muted small">${esc(t('verify_email_done_msg'))}</p>` : `
+      <div id="vfEmailSetup" class="hidden"><p class="muted small">${esc(t('verify_setup_email'))}</p></div>
+      <div id="vfEmailBox">
+        <button class="btn btn-sm" type="button" id="vfEmailSend">${esc(t('verify_send_code'))}</button>
+        <div id="vfEmailCodeRow" class="verify-code-row hidden">
+          <input id="vfEmailCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="${esc(t('verify_code_ph'))}">
+          <button class="btn btn-sm btn-primary" type="button" id="vfEmailConfirm">${esc(t('verify_confirm'))}</button>
+        </div>
+        <p id="vfEmailErr" class="error hidden"></p>
+        <p id="vfEmailOk" class="muted small hidden"></p>
+      </div>`}
+    </div>
+    <div class="verify-row">
+      <p><strong>${esc(t('verify_phone'))}:</strong> ${u.phone ? esc(u.phone) : '—'} ${u.phone_verified ? `<span class="badge badge-verified">✓ ${esc(t('verify_phone_done'))}</span>` : `<span class="badge badge-partial">${esc(t('verify_phone_pending'))}</span>`}</p>
+      ${u.phone_verified ? `<p class="muted small">${esc(t('verify_phone_done_msg'))}</p>` : `
+      <div id="vfPhoneSetup" class="hidden"><p class="muted small">${esc(t('verify_setup_phone'))}</p></div>
+      <div id="vfPhoneBox">
+        <p class="muted small">${esc(t('verify_phone_hint'))}</p>
+        <button class="btn btn-sm" type="button" id="vfPhoneSend">${esc(t('verify_phone_send'))}</button>
+        <div id="vfPhoneCodeRow" class="verify-code-row hidden">
+          <input id="vfPhoneCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="${esc(t('verify_code_ph'))}">
+          <button class="btn btn-sm btn-primary" type="button" id="vfPhoneConfirm">${esc(t('verify_confirm'))}</button>
+        </div>
+        <p id="vfPhoneErr" class="error hidden"></p>
+        <div id="vfRecaptcha"></div>
+      </div>`}
+    </div>
+  </div>
   <form id="pfForm" class="card">
     <div class="field"><label>${esc(t('profile_photo'))}</label>
       <div class="photo-row">
@@ -795,6 +1113,13 @@ function viewMyProfile() {
     <div class="field"><label for="pfTitle">${esc(t('pf_title'))}</label><input id="pfTitle" maxlength="120" placeholder="${esc(t('pf_title_ph'))}" value="${esc(u.title || '')}"></div>
     <div class="field"><label for="pfCompany">${esc(t('pf_company'))}</label><input id="pfCompany" maxlength="120" value="${esc(u.company || '')}"></div>
     <div class="field"><label for="pfAddress">${esc(t('pf_address'))}</label><input id="pfAddress" maxlength="300" placeholder="${esc(t('pf_address_ph'))}" value="${esc(u.address || '')}"></div>
+    <div class="field"><label for="pfPhone">${esc(t('pf_phone'))}</label>
+      <div class="phone-row">
+        <select id="pfCountry" aria-label="${esc(t('pf_country'))}">${COUNTRY_CODES.map((c) => `<option value="${c.code}">${esc(c.name)} (${c.code})</option>`).join('')}</select>
+        <input id="pfPhone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${esc(t('pf_phone_ph'))}">
+      </div>
+      <p class="muted small">${esc(t('pf_phone_hint'))}</p>
+    </div>
     <div class="field"><label for="pfBio">${esc(t('pf_bio'))}</label><textarea id="pfBio" maxlength="500" placeholder="${esc(t('pf_bio_ph'))}">${esc(u.bio || '')}</textarea></div>
     <div class="field"><label for="pfAbout">${esc(t('pf_about'))}</label><textarea id="pfAbout" maxlength="1000">${esc(u.about || '')}</textarea></div>
     <div class="field"><label for="pfDesc">${esc(t('pf_desc'))}</label><textarea id="pfDesc" maxlength="5000" placeholder="${esc(t('pf_desc_ph'))}">${esc(u.description || '')}</textarea></div>
@@ -802,6 +1127,17 @@ function viewMyProfile() {
     <button class="btn btn-primary btn-block" type="submit">${esc(t('profile_save'))}</button>
   </form></div>`;
   let photoData = u.photo || '';
+  // Split a stored international number into country code + local part.
+  let phoneCode = '+880';
+  let phoneLocal = '';
+  if (u.phone) {
+    const match = COUNTRY_CODES.slice().sort((a, b) => b.code.length - a.code.length)
+      .find((c) => u.phone.startsWith(c.code));
+    if (match) { phoneCode = match.code; phoneLocal = u.phone.slice(match.code.length); }
+    else { phoneLocal = u.phone.replace(/^\+/, ''); }
+  }
+  document.getElementById('pfCountry').value = phoneCode;
+  document.getElementById('pfPhone').value = phoneLocal;
   const input = document.getElementById('pfPhotoInput');
   input.addEventListener('change', async () => {
     const file = input.files && input.files[0];
@@ -820,12 +1156,26 @@ function viewMyProfile() {
     e.preventDefault();
     const errEl = document.getElementById('pfError');
     errEl.classList.add('hidden');
+    // Combine country code + local number into one international number.
+    const cc = document.getElementById('pfCountry').value;
+    const localDigits = document.getElementById('pfPhone').value.replace(/[\s\-().]/g, '').replace(/^\+/, '').replace(/\D/g, '');
+    let phone = '';
+    if (localDigits) {
+      const ccDigits = cc.slice(1);
+      phone = '+' + (localDigits.startsWith(ccDigits) ? localDigits : ccDigits + localDigits);
+      if (!/^\+[0-9]{7,15}$/.test(phone)) {
+        errEl.textContent = t('pf_phone_invalid');
+        errEl.classList.remove('hidden');
+        return;
+      }
+    }
     const body = {
       name: document.getElementById('pfName').value.trim(),
       photo: photoData,
       title: document.getElementById('pfTitle').value.trim(),
       company: document.getElementById('pfCompany').value.trim(),
       address: document.getElementById('pfAddress').value.trim(),
+      phone,
       bio: document.getElementById('pfBio').value.trim(),
       about: document.getElementById('pfAbout').value.trim(),
       description: document.getElementById('pfDesc').value.trim(),
@@ -838,6 +1188,105 @@ function viewMyProfile() {
       route();
     } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
   });
+  bindVerifySection();
+}
+
+// Verification section on "My profile": email code (via the server) and
+// phone SMS code (via Firebase Phone Auth + invisible reCAPTCHA).
+let phoneConfirmation = null;
+let phoneRecaptcha = null;
+function bindVerifySection() {
+  // ---- Email ----
+  const emailSend = document.getElementById('vfEmailSend');
+  if (emailSend) {
+    emailSend.addEventListener('click', async () => {
+      const errEl = document.getElementById('vfEmailErr');
+      const okEl = document.getElementById('vfEmailOk');
+      errEl.classList.add('hidden'); okEl.classList.add('hidden');
+      if (appConfig && !appConfig.email_configured) {
+        document.getElementById('vfEmailSetup').classList.remove('hidden');
+        document.getElementById('vfEmailBox').classList.add('hidden');
+        return;
+      }
+      emailSend.disabled = true;
+      try {
+        await api('/api/verify/email/send', { method: 'POST' });
+        document.getElementById('vfEmailCodeRow').classList.remove('hidden');
+        emailSend.textContent = t('verify_resend');
+        okEl.textContent = t('verify_email_sent');
+        okEl.classList.remove('hidden');
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.classList.remove('hidden');
+      }
+      emailSend.disabled = false;
+    });
+    document.getElementById('vfEmailConfirm').addEventListener('click', async () => {
+      const code = document.getElementById('vfEmailCode').value.trim();
+      const errEl = document.getElementById('vfEmailErr');
+      errEl.classList.add('hidden');
+      try {
+        const res = await api('/api/verify/email/confirm', { method: 'POST', body: JSON.stringify({ code }) });
+        if (res.user) user = res.user;
+        updateHeader();
+        toast(t('verify_email_done_msg'));
+        route();
+      } catch (e) { errEl.textContent = e.message; errEl.classList.remove('hidden'); }
+    });
+  }
+  // ---- Phone (Firebase SMS) ----
+  const phoneSend = document.getElementById('vfPhoneSend');
+  if (phoneSend) {
+    phoneSend.addEventListener('click', async () => {
+      const errEl = document.getElementById('vfPhoneErr');
+      errEl.classList.add('hidden');
+      if (appConfig && !appConfig.phone_configured) {
+        document.getElementById('vfPhoneSetup').classList.remove('hidden');
+        document.getElementById('vfPhoneBox').classList.add('hidden');
+        return;
+      }
+      if (!user.phone) {
+        errEl.textContent = t('verify_phone_no_number');
+        errEl.classList.remove('hidden');
+        return;
+      }
+      phoneSend.disabled = true;
+      try {
+        const auth = await getFirebaseAuth();
+        const fb = window.firebase;
+        if (phoneRecaptcha) { try { phoneRecaptcha.clear(); } catch (e) {} }
+        phoneRecaptcha = new fb.auth.RecaptchaVerifier('vfRecaptcha', { size: 'invisible' });
+        phoneConfirmation = await auth.signInWithPhoneNumber(user.phone, phoneRecaptcha);
+        document.getElementById('vfPhoneCodeRow').classList.remove('hidden');
+        phoneSend.textContent = t('verify_resend');
+      } catch (e) {
+        errEl.textContent = e.message || t('err_generic');
+        errEl.classList.remove('hidden');
+        if (phoneRecaptcha) { try { phoneRecaptcha.clear(); } catch (e2) {} phoneRecaptcha = null; }
+      }
+      phoneSend.disabled = false;
+    });
+    document.getElementById('vfPhoneConfirm').addEventListener('click', async () => {
+      const code = document.getElementById('vfPhoneCode').value.trim();
+      const errEl = document.getElementById('vfPhoneErr');
+      errEl.classList.add('hidden');
+      if (!phoneConfirmation) {
+        errEl.textContent = t('verify_phone_send');
+        errEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        const result = await phoneConfirmation.confirm(code);
+        const idToken = await result.user.getIdToken();
+        const res = await api('/api/verify/phone/confirm', { method: 'POST', body: JSON.stringify({ idToken }) });
+        if (res.user) user = res.user;
+        phoneConfirmation = null;
+        updateHeader();
+        toast(t('verify_phone_done_msg'));
+        route();
+      } catch (e) { errEl.textContent = e.message; errEl.classList.remove('hidden'); }
+    });
+  }
 }
 
 async function viewProfile(id) {
@@ -856,10 +1305,11 @@ async function viewProfile(id) {
     <div class="card profile-head">
       ${profilePhotoHTML(p)}
       <div class="profile-meta">
-        <h1 class="profile-name">${esc(p.name || '')}</h1>
+        <h1 class="profile-name">${esc(p.name || '')}${verifiedBadgesHTML(p)}</h1>
         ${p.title ? `<p class="profile-title">${esc(p.title)}</p>` : ''}
         <p>${roleBadge(p.role)}${p.company ? ` <span class="muted">· ${esc(p.company)}</span>` : ''}</p>
         ${p.address ? `<p class="muted">${esc(p.address)}</p>` : ''}
+        ${p.phone ? `<p class="profile-phone"><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></p>` : ''}
       </div>
     </div>
     ${p.bio ? `<div class="card"><p class="profile-bio">${esc(p.bio)}</p></div>` : ''}
@@ -870,6 +1320,54 @@ async function viewProfile(id) {
     </div>
   </div>`;
   bindBookOpenButtons(document.getElementById('pfListings'));
+}
+
+/* ---------- Profiles list ---------- */
+// Two separate tabs — Sellers and Buyers (plus All). Each tab shows only
+// that role; the search box filters by name, title, company or address.
+async function viewProfiles() {
+  app.innerHTML = `<h1>${esc(t('profiles_title'))}</h1>
+  <p class="muted">${esc(t('profiles_sub'))}</p>
+  <div class="filters">
+    <input id="pfSearch" type="search" placeholder="${esc(t('profiles_search'))}">
+  </div>
+  <div class="profile-tabs" role="tablist">
+    <button type="button" class="profile-tab active" data-role="">${esc(t('profiles_all'))}</button>
+    <button type="button" class="profile-tab" data-role="seller">${esc(t('profiles_sellers'))}</button>
+    <button type="button" class="profile-tab" data-role="buyer">${esc(t('profiles_buyers'))}</button>
+  </div>
+  <div id="pfGrid"><p class="muted">${esc(t('loading'))}</p></div>`;
+  let all = [];
+  try {
+    const res = await api('/api/profiles');
+    all = res.profiles || [];
+  } catch (e) {
+    document.getElementById('pfGrid').innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    return;
+  }
+  let curQ = '', curRole = '';
+  const render = () => {
+    const q = curQ.toLowerCase();
+    const items = all.filter((p) =>
+      (!curRole || p.role === curRole) &&
+      (!q || `${p.name || ''} ${p.title || ''} ${p.address || ''} ${p.company || ''}`.toLowerCase().includes(q)));
+    document.getElementById('pfGrid').innerHTML = items.length
+      ? `<div class="grid grid-3">${items.map((p) => `<a class="card profile-card" href="#/profile/${encodeURIComponent(p.id)}">
+          ${profilePhotoHTML(p)}
+          <h3>${esc(p.name || '')}${verifiedBadgesHTML(p)}</h3>
+          ${p.title ? `<p class="profile-title">${esc(p.title)}</p>` : ''}
+          <p>${roleBadge(p.role)}${p.company ? ` <span class="muted">· ${esc(p.company)}</span>` : ''}</p>
+          ${p.address ? `<p class="muted small">${esc(p.address)}</p>` : ''}
+        </a>`).join('')}</div>`
+      : `<div class="empty">${esc(t('profiles_empty'))}</div>`;
+  };
+  document.getElementById('pfSearch').addEventListener('input', (e) => { curQ = e.target.value.trim(); render(); });
+  document.querySelectorAll('.profile-tab').forEach((b) => b.addEventListener('click', () => {
+    curRole = b.dataset.role;
+    document.querySelectorAll('.profile-tab').forEach((x) => x.classList.toggle('active', x === b));
+    render();
+  }));
+  render();
 }
 
 /* ---------- Owner panel ---------- */
@@ -1301,6 +1799,7 @@ function route() {
   else if (page === 'post') viewPost();
   else if (page === 'my-posts') viewMyPosts();
   else if (page === 'my-profile') viewMyProfile();
+  else if (page === 'profiles') viewProfiles();
   else if (page === 'profile') viewProfile(parts[1] || '');
   else if (page === 'deal') viewDeal(parts[1] || '');
   else if (page === 'calculator') viewCalculator();
@@ -1314,6 +1813,7 @@ function route() {
 /* ---------- Init ---------- */
 async function init() {
   try { settings = await api('/api/settings'); } catch (e) { settings = null; }
+  try { appConfig = await api('/api/config'); } catch (e) { appConfig = null; }
   updateFooterSupport();
   await refreshMe();
   document.getElementById('langToggle').addEventListener('click', () => {

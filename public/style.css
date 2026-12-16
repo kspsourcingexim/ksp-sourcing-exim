@@ -281,6 +281,8 @@ main.container { padding-top: 20px; padding-bottom: 112px; min-height: 60vh; }
 .badge-offer { background: var(--accent); color: var(--on-accent); }
 .badge-request { background: var(--red); color: #fff; }
 .badge-plain { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.badge-verified { background: var(--accent); color: var(--on-accent); }
+.badge-partial { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
 
 /* ---------- Post / auth ---------- */
 .toggle2 { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
@@ -385,8 +387,32 @@ main.container { padding-top: 20px; padding-bottom: 112px; min-height: 60vh; }
 .profile-meta p { margin-bottom: 4px; }
 .profile-bio { font-size: 1.05rem; margin: 0; }
 .photo-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.phone-row { display: flex; gap: 8px; }
+.phone-row select { flex: 0 1 170px; min-width: 0; }
+.phone-row input { flex: 1 1 120px; min-width: 0; }
+.profile-phone a { color: var(--accent); font-weight: 600; }
 .seller-link { color: var(--accent); font-weight: 700; text-decoration: none; }
 .seller-link:hover { text-decoration: underline; }
+
+/* ---------- Verification ---------- */
+.verify-box h3 { margin-top: 0; }
+.verify-row { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.verify-row:first-of-type { border-top: none; padding-top: 0; margin-top: 0; }
+.verify-row p { margin-bottom: 8px; }
+.verify-code-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.verify-code-row input { flex: 1 1 140px; min-width: 0; max-width: 220px; }
+
+/* ---------- Profiles list ---------- */
+.profile-tabs { display: flex; gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+.profile-tab {
+  flex: 1; padding: 10px; border: none; background: var(--surface); color: var(--text);
+  font-weight: 700; font-size: 1rem; cursor: pointer; font-family: inherit;
+}
+.profile-tab.active { background: var(--accent); color: var(--on-accent); }
+.profile-card { text-decoration: none; color: inherit; display: block; }
+.profile-card h3 { margin: 10px 0 4px; }
+.profile-card .profile-photo { width: 72px; height: 72px; }
+.profile-card .profile-photo--fallback { font-size: 28px; }
 
 /* ---------- Policy ---------- */
 .policy-section { margin-bottom: 20px; }
