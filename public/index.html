@@ -12,27 +12,27 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="KSP Sourcing EXIM">
 <meta name="twitter:description" content="Bangladesh export marketplace — Bangladeshi sellers meet foreign buyers. Post offers, chat, and video call.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="site-header">
   <div class="header-inner">
-    <a href="#/market" class="logo">KSP <span>Sourcing EXIM</span></a>
-    <button id="navToggle" class="nav-toggle" aria-label="Menu">☰</button>
+    <a href="#/" class="logo"><span class="logo-mark">K</span><span class="logo-word">KSP Sourcing <span class="exim">EXIM</span></span></a>
     <nav id="mainNav" class="main-nav">
+      <a href="#/" data-nav="home" data-i18n="nav_home">Home</a>
       <a href="#/market" data-nav="market" data-i18n="nav_market">Market</a>
-      <a href="#/post" data-nav="post" data-i18n="nav_post">Post a Listing</a>
-      <a href="#/my-posts" data-nav="my-posts" data-i18n="nav_myposts">My Posts</a>
-      <a href="#/calculator" data-nav="calculator" data-i18n="nav_calc">FOB/CIF Calculator</a>
-      <a href="#/documents" data-nav="documents" data-i18n="nav_docs">Documents</a>
-      <a href="#/policy" data-nav="policy" data-i18n="nav_policy">Policy</a>
-      <a href="#/support" data-nav="support" data-i18n="nav_support">Support</a>
+      <a href="#/post" data-nav="post" data-i18n="nav_post">Post</a>
+      <a href="#/market" data-nav="book" data-i18n="nav_book">Book</a>
+      <a href="#/deal" data-nav="deal" data-i18n="nav_deal">Chat and video</a>
     </nav>
     <div class="header-actions">
       <button id="langToggle" class="btn btn-ghost btn-sm" type="button">বাংলা</button>
-      <button id="ownerBtn" class="btn btn-sm btn-warn hidden" type="button" data-i18n="nav_owner">Owner control</button>
+      <button id="ownerBtn" class="btn btn-sm btn-ghost hidden" type="button" data-i18n="nav_owner">Owner control</button>
       <span id="userChip" class="user-chip hidden"></span>
-      <button id="loginBtn" class="btn btn-sm" type="button" data-i18n="nav_login">Log in</button>
+      <button id="loginBtn" class="btn btn-sm btn-accent-outline" type="button" data-i18n="nav_login">Sign in</button>
       <button id="signupBtn" class="btn btn-sm btn-primary" type="button" data-i18n="nav_signup">Sign up free</button>
       <button id="logoutBtn" class="btn btn-sm btn-ghost hidden" type="button" data-i18n="nav_logout">Log out</button>
     </div>
@@ -43,19 +43,34 @@
 
 <footer class="site-footer">
   <div class="container">
-    <p><strong>KSP Sourcing EXIM</strong> — <span data-i18n="footer_tag">Bangladesh export marketplace. Bangladeshi sellers meet foreign buyers.</span></p>
-    <p class="muted" data-i18n="footer_note">Never share your card number, PIN or OTP with anyone. Payments are confirmed manually by the owner.</p>
-    <p class="muted"><a href="#/policy" data-i18n="nav_policy">Policy</a> · <a href="#/support" data-i18n="nav_support">Support</a> · <a href="#/documents" data-i18n="nav_docs">Documents</a></p>
+    <a href="#/" class="logo logo--sm"><span class="logo-mark">K</span><span class="logo-word">KSP Sourcing <span class="exim">EXIM</span></span></a>
+    <p class="fee-text" data-i18n="footer_fee">Account free · Post free · Chat US$2.00 per 5 messages · Video call US$5.00 unlimited</p>
+    <p class="safety" data-i18n="footer_note">Never share your card number, PIN or OTP with anyone. Payments are confirmed manually by the owner.</p>
+    <p id="footerSupport" class="fee-text hidden"></p>
+    <div class="footer-links">
+      <a class="btn btn-ghost btn-sm" href="#/policy" data-i18n="footer_policy_btn">Privacy, refunds and support</a>
+      <a href="#/calculator" data-i18n="nav_calc">FOB/CIF Calculator</a> ·
+      <a href="#/documents" data-i18n="nav_docs">Documents</a> ·
+      <a href="#/support" data-i18n="nav_support">Support</a>
+    </div>
   </div>
 </footer>
+
+<nav class="tabbar" id="tabBar" aria-label="Main">
+  <a href="#/" data-tab="home" data-i18n="nav_home">Home</a>
+  <a href="#/market" data-tab="market" data-i18n="nav_market">Market</a>
+  <a href="#/post" data-tab="post" data-i18n="nav_post">Post</a>
+  <a href="#/market" data-tab="book" data-i18n="nav_book">Book</a>
+  <a href="#/deal" data-tab="deal" data-i18n="nav_deal_short">Chat</a>
+</nav>
 
 <!-- Auth modal -->
 <div id="authModal" class="modal hidden" role="dialog" aria-modal="true">
   <div class="modal-card">
     <button class="modal-close" id="authClose" type="button" aria-label="Close">✕</button>
-    <h2 id="authTitle">Log in</h2>
+    <h2 id="authTitle">Sign in</h2>
     <div class="tabs">
-      <button id="tabLogin" class="tab active" type="button" data-i18n="nav_login">Log in</button>
+      <button id="tabLogin" class="tab active" type="button" data-i18n="nav_login">Sign in</button>
       <button id="tabSignup" class="tab" type="button" data-i18n="nav_signup">Sign up free</button>
     </div>
     <form id="authForm">
@@ -79,7 +94,7 @@
         </select>
       </div>
       <p id="authError" class="error hidden"></p>
-      <button class="btn btn-primary btn-block" type="submit" id="authSubmit">Log in</button>
+      <button class="btn btn-primary btn-block" type="submit" id="authSubmit">Sign in</button>
       <p class="muted small" data-i18n="auth_free">Account is free. No card number, PIN or OTP is ever asked for.</p>
     </form>
   </div>
@@ -87,7 +102,7 @@
 
 <!-- Generic message modal -->
 <div id="msgModal" class="modal hidden" role="dialog" aria-modal="true">
-  <div class="modal-card">
+  <div class="modal-card modal-card--wide">
     <button class="modal-close" id="msgClose" type="button" aria-label="Close">✕</button>
     <h2 id="msgTitle"></h2>
     <div id="msgBody"></div>
