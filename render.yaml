@@ -1,0 +1,24 @@
+# Render free web service for KSP Sourcing EXIM.
+# Build: npm install — Start: npm start
+# Set OWNER_EMAIL / OWNER_PASSWORD in the Render dashboard before first deploy.
+# WARNING: Render free tier has EPHEMERAL disk — data/ksp.db resets on every
+# redeploy/restart unless a persistent disk (paid) is attached. For real use,
+# move the database to the Turso free tier (libsql); all SQL is isolated in
+# src/db.js so that migration touches one module.
+services:
+  - type: web
+    name: ksp-sourcing-exim
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: OWNER_EMAIL
+        value: mdksp42@gmail.com
+      # OWNER_PASSWORD: set manually in the Render dashboard (sync: false)
+      # so it is never committed. If left unset, a random owner password is
+      # generated on first start and printed once in the deploy logs.
+      - key: OWNER_PASSWORD
+        sync: false
