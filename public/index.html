@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSP Sourcing EXIM</title>
+<meta name="description" content="Bangladesh export marketplace — Bangladeshi sellers meet foreign buyers. Post offers, chat, and video call.">
+<meta property="og:title" content="KSP Sourcing EXIM">
+<meta property="og:description" content="Bangladesh export marketplace — Bangladeshi sellers meet foreign buyers. Post offers, chat, and video call.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KSP Sourcing EXIM">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="KSP Sourcing EXIM">
+<meta name="twitter:description" content="Bangladesh export marketplace — Bangladeshi sellers meet foreign buyers. Post offers, chat, and video call.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="#/market" class="logo">KSP <span>Sourcing EXIM</span></a>
+    <button id="navToggle" class="nav-toggle" aria-label="Menu">☰</button>
+    <nav id="mainNav" class="main-nav">
+      <a href="#/market" data-nav="market" data-i18n="nav_market">Market</a>
+      <a href="#/post" data-nav="post" data-i18n="nav_post">Post a Listing</a>
+      <a href="#/my-posts" data-nav="my-posts" data-i18n="nav_myposts">My Posts</a>
+      <a href="#/calculator" data-nav="calculator" data-i18n="nav_calc">FOB/CIF Calculator</a>
+      <a href="#/documents" data-nav="documents" data-i18n="nav_docs">Documents</a>
+      <a href="#/policy" data-nav="policy" data-i18n="nav_policy">Policy</a>
+      <a href="#/support" data-nav="support" data-i18n="nav_support">Support</a>
+    </nav>
+    <div class="header-actions">
+      <button id="langToggle" class="btn btn-ghost btn-sm" type="button">বাংলা</button>
+      <button id="ownerBtn" class="btn btn-sm btn-warn hidden" type="button" data-i18n="nav_owner">Owner control</button>
+      <span id="userChip" class="user-chip hidden"></span>
+      <button id="loginBtn" class="btn btn-sm" type="button" data-i18n="nav_login">Log in</button>
+      <button id="signupBtn" class="btn btn-sm btn-primary" type="button" data-i18n="nav_signup">Sign up free</button>
+      <button id="logoutBtn" class="btn btn-sm btn-ghost hidden" type="button" data-i18n="nav_logout">Log out</button>
+    </div>
+  </div>
+</header>
+
+<main id="app" class="container"></main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p><strong>KSP Sourcing EXIM</strong> — <span data-i18n="footer_tag">Bangladesh export marketplace. Bangladeshi sellers meet foreign buyers.</span></p>
+    <p class="muted" data-i18n="footer_note">Never share your card number, PIN or OTP with anyone. Payments are confirmed manually by the owner.</p>
+    <p class="muted"><a href="#/policy" data-i18n="nav_policy">Policy</a> · <a href="#/support" data-i18n="nav_support">Support</a> · <a href="#/documents" data-i18n="nav_docs">Documents</a></p>
+  </div>
+</footer>
+
+<!-- Auth modal -->
+<div id="authModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button class="modal-close" id="authClose" type="button" aria-label="Close">✕</button>
+    <h2 id="authTitle">Log in</h2>
+    <div class="tabs">
+      <button id="tabLogin" class="tab active" type="button" data-i18n="nav_login">Log in</button>
+      <button id="tabSignup" class="tab" type="button" data-i18n="nav_signup">Sign up free</button>
+    </div>
+    <form id="authForm">
+      <div id="nameField" class="field hidden">
+        <label for="authName" data-i18n="auth_name">Full name</label>
+        <input id="authName" type="text" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="authEmail" data-i18n="auth_email">Email</label>
+        <input id="authEmail" type="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="authPass" data-i18n="auth_pass">Password</label>
+        <input id="authPass" type="password" required autocomplete="current-password" minlength="6">
+      </div>
+      <div id="roleField" class="field hidden">
+        <label for="authRole" data-i18n="auth_role">I am a</label>
+        <select id="authRole">
+          <option value="seller" data-i18n="role_seller">Seller</option>
+          <option value="buyer" data-i18n="role_buyer">Buyer</option>
+        </select>
+      </div>
+      <p id="authError" class="error hidden"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="authSubmit">Log in</button>
+      <p class="muted small" data-i18n="auth_free">Account is free. No card number, PIN or OTP is ever asked for.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Generic message modal -->
+<div id="msgModal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button class="modal-close" id="msgClose" type="button" aria-label="Close">✕</button>
+    <h2 id="msgTitle"></h2>
+    <div id="msgBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
