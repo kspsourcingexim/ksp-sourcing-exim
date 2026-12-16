@@ -303,6 +303,7 @@ function updateHeader() {
   chip.classList.toggle('hidden', !logged);
   if (logged) chip.textContent = user.name || user.email;
   document.getElementById('ownerBtn').classList.toggle('hidden', !(logged && user.is_owner));
+  document.getElementById('ownerTab').classList.toggle('hidden', !(logged && user.is_owner));
 }
 let authMode = 'login';
 function openAuth(mode) {
@@ -1161,6 +1162,7 @@ async function init() {
     applyLang();
   });
   document.getElementById('ownerBtn').addEventListener('click', () => { location.hash = '#/owner'; });
+  document.getElementById('ownerTab').addEventListener('click', () => { location.hash = '#/owner'; });
   document.getElementById('loginBtn').addEventListener('click', () => openAuth('login'));
   document.getElementById('signupBtn').addEventListener('click', () => openAuth('signup'));
   document.getElementById('logoutBtn').addEventListener('click', doLogout);
