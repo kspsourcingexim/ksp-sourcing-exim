@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ksp-sourcing-exim.onrender.com/sitemap.xml
