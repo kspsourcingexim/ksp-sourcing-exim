@@ -1,8 +1,8 @@
 // src/routes.js — all /api routes. JSON only, server-side validation.
 // Owner-only routes enforce is_owner server-side (never trust the client).
-// bKash/Rocket payment text is returned ONLY to the seller who created a
-// listing (post fee) or the buyer who created a booking — never on the
-// public settings endpoint.
+// bKash/Rocket payment text is returned ONLY to the buyer who created a
+// booking or a message pack — never on the public settings endpoint.
+// Posting is FREE; chat is $2 per 5-message pack; video is $5, no time limit.
 'use strict';
 
 const express = require('express');
@@ -32,11 +32,16 @@ function paymentInstructions(settings, paymentCode) {
   };
 }
 function bookingShape(b) {
+  const remaining = b.kind === 'chat'
+    ? Math.max(0, (b.msg_allowance || 0) - (b.msg_used || 0)) : null;
   return {
     id: b.id, meeting_code: b.meeting_code, listing_id: b.listing_id,
     buyer_id: b.buyer_id, seller_id: b.seller_id, kind: b.kind,
     fee_cents: b.fee_cents, status: b.status,
     transaction_id: b.transaction_id || '', created_at: b.created_at,
+    messages_allowance: b.kind === 'chat' ? (b.msg_allowance || 0) : null,
+    messages_used: b.kind === 'chat' ? (b.msg_used || 0) : null,
+    messages_remaining: remaining,
   };
 }
 
@@ -115,6 +120,8 @@ router.post('/listings', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Price must be a non-negative number.' });
   }
   const settings = db.getSettings.get();
+  // Posting is FREE — no payment instructions, no fee. The listing still
+  // starts 'pending' and goes live only after owner approval.
   // Unique payment code; retry on the (very unlikely) collision.
   let listing;
   for (let i = 0; i < 5; i++) {
@@ -124,7 +131,7 @@ router.post('/listings', requireAuth, (req, res) => {
         title: b.title.trim(), description: (b.description || '').slice(0, 5000),
         quantity: String(b.quantity ?? '').slice(0, 100), unit: String(b.unit ?? '').slice(0, 50),
         price: b.price ?? null, currency: String(b.currency || 'USD').slice(0, 10),
-        fee_cents: settings.post_fee_cents, payment_code: code('KSP'),
+        fee_cents: 0, payment_code: code('KSP'),
       });
       break;
     } catch (e) {
@@ -135,8 +142,7 @@ router.post('/listings', requireAuth, (req, res) => {
   if (!listing) return res.status(500).json({ error: 'Could not create listing. Please try again.' });
   res.status(201).json({
     listing,
-    fee_cents: settings.post_fee_cents,
-    ...paymentInstructions(settings, listing.payment_code),
+    fee_cents: 0,
     note: 'Your listing is pending owner approval. It will appear in the market after approval.',
   });
 });
@@ -221,6 +227,8 @@ router.post('/bookings/:id/confirm-payment', requireAuth, requireOwner, (req, re
     return res.status(400).json({ error: `Only a payment_submitted booking can be confirmed (current: ${booking.status}).` });
   }
   db.setBookingStatus.run('confirmed', booking.id);
+  // A confirmed chat booking grants its first 5-message pack.
+  if (booking.kind === 'chat') db.grantMessages.run(db.MESSAGES_PER_PACK, booking.id);
   res.json({ booking: bookingShape(db.getBookingById.get(booking.id)) });
 });
 
@@ -232,6 +240,73 @@ router.post('/bookings/:id/decline', requireAuth, requireOwner, (req, res) => {
   }
   db.setBookingStatus.run('declined', booking.id);
   res.json({ booking: bookingShape(db.getBookingById.get(booking.id)) });
+});
+
+// ------------------------------------------- chat message packs ($2 / 5) ---
+// Buy another 5-message pack for a confirmed chat booking. Same manual
+// payment flow as bookings: buyer pays by bKash/Rocket, submits the
+// transaction ID, owner confirms, and the room gets 5 more messages.
+router.post('/bookings/:id/buy-pack', requireAuth, (req, res) => {
+  const booking = db.getBookingById.get(req.params.id);
+  if (!booking) return res.status(404).json({ error: 'Booking not found.' });
+  if (booking.buyer_id !== req.user.id) {
+    return res.status(403).json({ error: 'Only the buyer of this booking can buy a message pack.' });
+  }
+  if (booking.kind !== 'chat') {
+    return res.status(400).json({ error: 'Message packs are only for chat bookings — video calls have unlimited messages.' });
+  }
+  if (booking.status !== 'confirmed') {
+    return res.status(400).json({ error: 'Buy a pack only after the booking is confirmed and the room is open.' });
+  }
+  const settings = db.getSettings.get();
+  const pack = db.createPack({
+    booking_id: booking.id, buyer_id: req.user.id, fee_cents: settings.chat_fee_cents,
+  });
+  res.status(201).json({
+    pack: db.packShape(pack),
+    fee_cents: settings.chat_fee_cents,
+    messages_per_pack: db.MESSAGES_PER_PACK,
+    ...paymentInstructions(settings, booking.meeting_code),
+    note: 'Pay the $2 pack fee, then submit your transaction ID. The owner confirms it and the room gets 5 more messages.',
+  });
+});
+
+router.post('/message-packs/:id/submit-payment', requireAuth, (req, res) => {
+  const pack = db.getPackById.get(req.params.id);
+  if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
+  if (pack.buyer_id !== req.user.id) {
+    return res.status(403).json({ error: 'Only the buyer of this pack can submit its payment.' });
+  }
+  if (pack.status !== 'pending_payment') {
+    return res.status(400).json({ error: `Payment cannot be submitted while the pack is ${pack.status}.` });
+  }
+  const { transaction_id } = req.body || {};
+  if (!isNonEmpty(transaction_id)) {
+    return res.status(400).json({ error: 'transaction_id is required.' });
+  }
+  db.setPackPayment.run(transaction_id.trim().slice(0, 200), pack.id);
+  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
+});
+
+router.post('/message-packs/:id/confirm-payment', requireAuth, requireOwner, (req, res) => {
+  const pack = db.getPackById.get(req.params.id);
+  if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
+  if (pack.status !== 'payment_submitted') {
+    return res.status(400).json({ error: `Only a payment_submitted pack can be confirmed (current: ${pack.status}).` });
+  }
+  db.setPackStatus.run('confirmed', pack.id);
+  db.grantMessages.run(db.MESSAGES_PER_PACK, pack.booking_id);
+  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
+});
+
+router.post('/message-packs/:id/decline', requireAuth, requireOwner, (req, res) => {
+  const pack = db.getPackById.get(req.params.id);
+  if (!pack) return res.status(404).json({ error: 'Message pack not found.' });
+  if (pack.status === 'confirmed') {
+    return res.status(400).json({ error: 'A confirmed pack cannot be declined.' });
+  }
+  db.setPackStatus.run('declined', pack.id);
+  res.json({ pack: db.packShape(db.getPackById.get(pack.id)) });
 });
 
 // ------------------------------------------------------- room / messages ---
@@ -265,7 +340,17 @@ router.get('/bookings/:code/room', requireAuth, (req, res) => {
   }
   if (!requireConfirmed(booking, res)) return;
   const listing = db.getListingById.get(booking.listing_id);
-  res.json({ booking: bookingShape(booking), listing, messages: db.listMessages.all(booking.id) });
+  const packs = db.listPacksForBooking.all(booking.id);
+  // If the buyer has a pack waiting for payment, hand them the instructions
+  // again (they may have left before submitting the transaction ID).
+  const pendingPack = packs.find((p) => p.status === 'pending_payment' && p.buyer_id === req.user.id);
+  res.json({
+    booking: bookingShape(booking), listing,
+    messages: db.listMessages.all(booking.id),
+    packs: packs.map(db.packShape),
+    pack_payment: pendingPack
+      ? paymentInstructions(db.getSettings.get(), booking.meeting_code) : null,
+  });
 });
 
 router.get('/bookings/:code/messages', requireAuth, (req, res) => {
@@ -276,7 +361,12 @@ router.get('/bookings/:code/messages', requireAuth, (req, res) => {
   }
   if (!requireConfirmed(booking, res)) return;
   const since = parseInt(req.query.since || '0', 10) || 0;
-  res.json({ messages: db.listMessagesSince.all(booking.id, since) });
+  const fresh = db.getBookingById.get(booking.id);
+  res.json({
+    messages: db.listMessagesSince.all(booking.id, since),
+    messages_remaining: fresh.kind === 'chat'
+      ? Math.max(0, (fresh.msg_allowance || 0) - (fresh.msg_used || 0)) : null,
+  });
 });
 
 router.post('/bookings/:code/messages', requireAuth, (req, res) => {
@@ -289,7 +379,16 @@ router.post('/bookings/:code/messages', requireAuth, (req, res) => {
   const { text } = req.body || {};
   if (!isNonEmpty(text)) return res.status(400).json({ error: 'Message text is required.' });
   if (text.length > 5000) return res.status(400).json({ error: 'Message is too long (max 5000 characters).' });
-  res.status(201).json({ message: db.createMessage(booking.id, req.user.id, text.trim()) });
+  let message;
+  try {
+    message = db.createMessageChecked(booking, req.user.id, text.trim());
+  } catch (e) {
+    if (e && e.code === 'PACK_EMPTY') {
+      return res.status(402).json({ error: e.message, pack_empty: true });
+    }
+    throw e;
+  }
+  res.status(201).json({ message });
 });
 
 router.post('/bookings/:code/signals', requireAuth, (req, res) => {
@@ -365,6 +464,7 @@ router.get('/admin/overview', requireAuth, requireOwner, (_req, res) => {
     },
     pending_listings: db.listPending.all(),
     bookings_awaiting_confirmation: db.listAwaitingConfirmation.all().map(bookingShape),
+    packs_awaiting_confirmation: db.listPacksAwaitingConfirmation.all().map(db.packShape),
   });
 });
 

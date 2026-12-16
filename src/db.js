@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS listings (
   price REAL,
   currency TEXT NOT NULL DEFAULT 'USD',
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
-  fee_cents INTEGER NOT NULL DEFAULT 100,
+  fee_cents INTEGER NOT NULL DEFAULT 0,
   payment_code TEXT NOT NULL UNIQUE,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -74,6 +74,24 @@ CREATE TABLE IF NOT EXISTS bookings (
   buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   seller_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   kind TEXT NOT NULL CHECK (kind IN ('chat','video')),
+  fee_cents INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending_payment'
+    CHECK (status IN ('pending_payment','payment_submitted','confirmed','declined')),
+  transaction_id TEXT NOT NULL DEFAULT '',
+  -- Chat message packs: a confirmed chat booking grants 5 messages.
+  -- Each confirmed $2 pack adds 5 more. Video bookings are unlimited.
+  msg_allowance INTEGER NOT NULL DEFAULT 0,
+  msg_used INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Extra $2 chat message packs for an existing (confirmed) chat booking.
+-- Same manual payment flow as bookings: buyer pays by bKash/Rocket, submits
+-- the transaction ID, owner confirms, and the booking gets 5 more messages.
+CREATE TABLE IF NOT EXISTS message_packs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  buyer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   fee_cents INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending_payment'
     CHECK (status IN ('pending_payment','payment_submitted','confirmed','declined')),
@@ -100,7 +118,7 @@ CREATE TABLE IF NOT EXISTS signals (
 
 CREATE TABLE IF NOT EXISTS settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
-  post_fee_cents INTEGER NOT NULL DEFAULT 100,
+  post_fee_cents INTEGER NOT NULL DEFAULT 0,
   chat_fee_cents INTEGER NOT NULL DEFAULT 200,
   video_fee_cents INTEGER NOT NULL DEFAULT 500,
   bkash_instructions TEXT NOT NULL DEFAULT '',
@@ -111,19 +129,27 @@ CREATE TABLE IF NOT EXISTS settings (
 `);
 
 // ------------------------------------------------------------- seed (once) ---
-// Settings row: post $1 / chat $2 / video $5. bKash/Rocket point at the
-// owner's number; card + support stay EMPTY until the owner fills them.
-// No demo users, listings or bookings are ever seeded.
+// Settings row: posting is FREE (post $0) / chat $2 per 5 messages / video $5.
+// bKash/Rocket point at the owner's number; card + support stay EMPTY until
+// the owner fills them. No demo users, listings or bookings are ever seeded.
 const OWNER_NUMBER = '01851133948';
 db.prepare(`
   INSERT INTO settings (id, post_fee_cents, chat_fee_cents, video_fee_cents,
     bkash_instructions, rocket_instructions, card_instructions, support_contact)
-  VALUES (1, 100, 200, 500, ?, ?, '', '')
+  VALUES (1, 0, 200, 500, ?, ?, '', '')
   ON CONFLICT(id) DO NOTHING
 `).run(
   `bKash Personal — Send Money to ${OWNER_NUMBER}. Reference: your meeting code.`,
   `Rocket — Send Money to ${OWNER_NUMBER}. Reference: your meeting code.`,
 );
+// Posting became free: make sure any DB seeded with the old $1 post fee
+// is brought to $0 (the post-fee field is no longer editable in the UI).
+db.prepare('UPDATE settings SET post_fee_cents = 0 WHERE id = 1').run();
+// Add msg columns to bookings created before they existed (idempotent).
+for (const col of ['msg_allowance', 'msg_used']) {
+  const exists = db.prepare(`SELECT COUNT(*) AS n FROM pragma_table_info('bookings') WHERE name = ?`).get(col).n;
+  if (!exists) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+}
 
 // ------------------------------------------------------------------ users ---
 function publicUser(row) {
@@ -213,11 +239,57 @@ function createBooking({ meeting_code, listing_id, buyer_id, seller_id, kind, fe
   return getBookingById.get(info.lastInsertRowid);
 }
 
+// ---------------------------------------------------------- message packs ---
+const MESSAGES_PER_PACK = 5;
+const insertPack = db.prepare(`
+  INSERT INTO message_packs (booking_id, buyer_id, fee_cents, status)
+  VALUES (?, ?, ?, 'pending_payment')`);
+const getPackById = db.prepare('SELECT * FROM message_packs WHERE id = ?');
+const setPackStatus = db.prepare('UPDATE message_packs SET status = ? WHERE id = ?');
+const setPackPayment = db.prepare("UPDATE message_packs SET transaction_id = ?, status = 'payment_submitted' WHERE id = ?");
+const listPacksForBooking = db.prepare('SELECT * FROM message_packs WHERE booking_id = ? ORDER BY id ASC');
+const listPacksAwaitingConfirmation = db.prepare(
+  "SELECT * FROM message_packs WHERE status = 'payment_submitted' ORDER BY id ASC");
+const grantMessages = db.prepare('UPDATE bookings SET msg_allowance = msg_allowance + ? WHERE id = ?');
+
+function createPack({ booking_id, buyer_id, fee_cents }) {
+  const info = insertPack.run(booking_id, buyer_id, fee_cents);
+  return getPackById.get(info.lastInsertRowid);
+}
+function packShape(p) {
+  return {
+    id: p.id, booking_id: p.booking_id, buyer_id: p.buyer_id,
+    fee_cents: p.fee_cents, status: p.status,
+    transaction_id: p.transaction_id || '', created_at: p.created_at,
+  };
+}
+
 // -------------------------------------------------------------- messages ---
 const insertMessage = db.prepare('INSERT INTO messages (booking_id, sender_id, text) VALUES (?, ?, ?)');
 const listMessages = db.prepare('SELECT * FROM messages WHERE booking_id = ? ORDER BY id ASC LIMIT 200');
 const listMessagesSince = db.prepare('SELECT * FROM messages WHERE booking_id = ? AND id > ? ORDER BY id ASC LIMIT 200');
 const getMessageById = db.prepare('SELECT * FROM messages WHERE id = ?');
+const incMsgUsed = db.prepare('UPDATE bookings SET msg_used = msg_used + 1 WHERE id = ?');
+
+// Send a message, enforcing the chat pack allowance atomically.
+// Chat bookings: the room's total messages (both sides) may not exceed the
+// confirmed allowance; when the pack is used up the error code is PACK_EMPTY.
+// Video bookings: unlimited messages.
+const createMessageChecked = db.transaction((booking, sender_id, text) => {
+  if (booking.kind === 'chat') {
+    const row = getBookingById.get(booking.id);
+    if (row.msg_used >= row.msg_allowance) {
+      const err = new Error('Message pack used up. Buy another $2 pack to send 5 more messages.');
+      err.code = 'PACK_EMPTY';
+      throw err;
+    }
+    const info = insertMessage.run(booking.id, sender_id, text);
+    incMsgUsed.run(booking.id);
+    return getMessageById.get(info.lastInsertRowid);
+  }
+  const info = insertMessage.run(booking.id, sender_id, text);
+  return getMessageById.get(info.lastInsertRowid);
+});
 
 function createMessage(booking_id, sender_id, text) {
   const info = insertMessage.run(booking_id, sender_id, text);
@@ -255,6 +327,7 @@ function publicSettings(row) {
 module.exports = {
   db,
   DB_PATH,
+  MESSAGES_PER_PACK,
   // users / sessions
   getUserByEmail, getUserById, countUsers, createUser, publicUser,
   createSession, userForToken, deleteSessionByToken,
@@ -265,8 +338,11 @@ module.exports = {
   getBookingById, getBookingByCode, createBooking, setBookingStatus,
   setBookingPayment, listBookingsForUser, listAllBookings,
   listAwaitingConfirmation, countBookingsByStatus, countListingsByStatus,
+  // message packs
+  createPack, getPackById, setPackStatus, setPackPayment,
+  listPacksForBooking, listPacksAwaitingConfirmation, grantMessages, packShape,
   // messages / signals
-  createMessage, listMessages, listMessagesSince,
+  createMessage, createMessageChecked, listMessages, listMessagesSince,
   createSignal, listSignalsSince,
   // settings
   getSettings, updateSettings, publicSettings,
