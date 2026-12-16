@@ -56,6 +56,24 @@ Optional (only if the owner uses their own SMTP server instead of Gmail):
 3. Gmail's free sending limit is about 500 emails per day — far above what
    verification codes need.
 
+## Owner manual verification (when automatic verification is not set up yet)
+
+Until `GMAIL_USER` + `GMAIL_APP_PASSWORD` are set, email codes cannot be
+sent — so a new user could never become verified and could never post or
+book. The owner can unblock them manually instead:
+
+- **Owner panel → "Users & verification"** lists every user with their
+  email/phone verification state and **Verify email** / **Verify phone**
+  buttons (shown only for the flags that are still missing).
+- API: `GET /api/admin/users` (owner only) and
+  `POST /api/admin/users/:id/verify` with `{ "email": true }` and/or
+  `{ "phone": true }` (owner only; 400 when neither flag is given,
+  404 for an unknown user). Non-owners get `403`.
+- Manual verification does **not** replace the automatic code paths —
+  `/api/verify/email/send|confirm` and `/api/verify/phone/confirm` keep
+  working exactly as before, and a user verified manually shows the same
+  ✓ Verified badge as one verified by code.
+
 ## How verification works
 
 - **Email:** the user opens My profile → "Send code". The server creates a
@@ -84,3 +102,50 @@ Optional (only if the owner uses their own SMTP server instead of Gmail):
   page shows "Email verification is being set up".
 - Phone confirm returns `503 not_configured`; the profile page shows
   "Phone verification is being set up" and the Firebase SDK is never loaded.
+
+---
+
+## Persistent database — Turso (free tier)
+
+Render's free disk is **ephemeral**: the local SQLite file (`./data/ksp.db`)
+is wiped on every redeploy/restart — that is how the saved support contact
+was lost. The app now supports **Turso** (libsql, free tier) so accounts,
+listings, bookings and settings survive restarts. When the two variables
+below are set, the app uses Turso; when they are absent it uses the local
+SQLite file exactly as before (local development and tests are unchanged).
+
+| Variable | What it is | Where to get it |
+|---|---|---|
+| `TURSO_DATABASE_URL` | The database URL, e.g. `libsql://ksp-sourcing-exim-username.turso.io` | Turso dashboard → your database → URL (or `turso db show <name> --url`) |
+| `TURSO_AUTH_TOKEN` | The auth token (a secret — never share it or commit it) | Turso dashboard → your database → "Create token" (or `turso db tokens create <name>`) |
+
+### Turso setup steps (free)
+
+1. Create a free account at [turso.tech](https://turso.tech) (no card needed
+   for the free tier) and create a database, e.g. `ksp-sourcing-exim`.
+   (Or with the Turso CLI: `turso db create ksp-sourcing-exim`.)
+2. Copy the database URL into `TURSO_DATABASE_URL` and create a token
+   into `TURSO_AUTH_TOKEN` in Render → your service → Environment.
+3. Save in Render — the service redeploys and connects to Turso. The
+   tables are created automatically on first start (same schema as the
+   local SQLite file).
+4. **Migrating existing data:** the local `./data/ksp.db` does NOT move
+   itself. If the local file already has accounts/listings/settings worth
+   keeping, dump it once and load it into Turso before the first Turso
+   start, e.g. `sqlite3 data/ksp.db .dump > dump.sql` then
+   `turso db shell ksp-sourcing-exim < dump.sql`. Or simply re-enter the
+   few settings (support contact, payment instructions) in the owner
+   panel after switching. The owner account is re-created from
+   `OWNER_EMAIL` / `OWNER_PASSWORD` on first Turso start if it does not
+   exist yet.
+
+### Behavior notes
+
+- Without these two variables the app behaves exactly as before (local
+  SQLite file). Nothing else needs to change.
+- If the variables are set but Turso is unreachable (wrong URL/token),
+  the server still starts and serves the homepage and `/api/health`, but
+  every database call returns a 500 error and the startup log says
+  `Database init failed (turso)` — fix the two variables and redeploy.
+- Turso's free tier has usage limits (rows read/written and storage);
+  this marketplace's traffic is far below them at launch.

@@ -1,6 +1,14 @@
 # Render free web service for KSP Sourcing EXIM.
 # Build: npm install — Start: npm start
 # Set OWNER_EMAIL / OWNER_PASSWORD in the Render dashboard before first deploy.
+# Env vars to set in the Render dashboard (see README.md / SETUP-VERIFICATION.md):
+#   SUPPORT_CONTACT — support contact shown on Support/Policy pages; seeds the
+#     setting when empty, so a redeploy never wipes it (e.g. '✉️mdksp42@gmail.com 📞 01766497853')
+#   TURSO_DATABASE_URL + TURSO_AUTH_TOKEN — permanent database (free tier);
+#     without these the local SQLite file is wiped on every restart/redeploy.
+#   GMAIL_USER + GMAIL_APP_PASSWORD — automatic email verification codes.
+#   FIREBASE_API_KEY / FIREBASE_AUTH_DOMAIN / FIREBASE_PROJECT_ID /
+#   FIREBASE_APP_ID / FIREBASE_SERVICE_ACCOUNT — phone (SMS) verification.
 # WARNING: Render free tier has EPHEMERAL disk — data/ksp.db resets on every
 # redeploy/restart unless a persistent disk (paid) is attached. For real use,
 # move the database to the Turso free tier (libsql); all SQL is isolated in
