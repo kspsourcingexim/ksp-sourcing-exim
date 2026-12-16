@@ -150,11 +150,41 @@ for (const col of ['msg_allowance', 'msg_used']) {
   const exists = db.prepare(`SELECT COUNT(*) AS n FROM pragma_table_info('bookings') WHERE name = ?`).get(col).n;
   if (!exists) db.exec(`ALTER TABLE bookings ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
 }
+// Profile columns on users (idempotent): photo is a base64 data URL
+// (client-resized to max 400px JPEG), address/company/about are free text.
+for (const [col, def] of [
+  ['photo', 'TEXT NOT NULL DEFAULT \'\''],
+  ['address', 'TEXT NOT NULL DEFAULT \'\''],
+  ['company', 'TEXT NOT NULL DEFAULT \'\''],
+  ['about', 'TEXT NOT NULL DEFAULT \'\''],
+  ['title', 'TEXT NOT NULL DEFAULT \'\''],
+  ['bio', 'TEXT NOT NULL DEFAULT \'\''],
+  ['description', 'TEXT NOT NULL DEFAULT \'\''],
+]) {
+  const exists = db.prepare(`SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name = ?`).get(col).n;
+  if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+}
 
 // ------------------------------------------------------------------ users ---
 function publicUser(row) {
   if (!row) return null;
-  return { id: row.id, name: row.name, email: row.email, role: row.role, is_owner: row.is_owner === 1 };
+  return {
+    id: row.id, name: row.name, email: row.email, role: row.role, is_owner: row.is_owner === 1,
+    photo: row.photo || '', address: row.address || '',
+    company: row.company || '', about: row.about || '',
+    title: row.title || '', bio: row.bio || '', description: row.description || '',
+  };
+}
+
+// Public profile: never includes the email address.
+function publicProfile(row) {
+  if (!row) return null;
+  return {
+    id: row.id, name: row.name, role: row.role,
+    photo: row.photo || '', address: row.address || '',
+    company: row.company || '', about: row.about || '',
+    title: row.title || '', bio: row.bio || '', description: row.description || '',
+  };
 }
 
 const getUserByEmail = db.prepare('SELECT * FROM users WHERE email = ?');
@@ -162,6 +192,14 @@ const getUserById = db.prepare('SELECT * FROM users WHERE id = ?');
 const insertUser = db.prepare(
   'INSERT INTO users (name, email, password_hash, role, is_owner) VALUES (?, ?, ?, ?, ?)');
 const countUsers = db.prepare('SELECT COUNT(*) AS n FROM users');
+const updateProfileStmt = db.prepare(
+  'UPDATE users SET name = ?, photo = ?, address = ?, company = ?, about = ?, title = ?, bio = ?, description = ? WHERE id = ?');
+
+function updateProfile(userId, { name, photo, address, company, about, title, bio, description }) {
+  updateProfileStmt.run(name, photo || '', address || '', company || '', about || '',
+    title || '', bio || '', description || '', userId);
+  return publicUser(getUserById.get(userId));
+}
 
 function createUser({ name, email, password_hash, role, is_owner = 0 }) {
   const info = insertUser.run(name, email, password_hash, role, is_owner ? 1 : 0);
@@ -191,13 +229,18 @@ const insertListing = db.prepare(`
     price, currency, status, fee_cents, payment_code)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`);
 const listMine = db.prepare('SELECT * FROM listings WHERE user_id = ? ORDER BY id DESC');
+const listApprovedByUser = db.prepare(`
+  SELECT l.*, u.name AS seller_name
+  FROM listings l JOIN users u ON u.id = l.user_id
+  WHERE l.user_id = ? AND l.status = 'approved'
+  ORDER BY l.id DESC`);
 const setListingStatus = db.prepare("UPDATE listings SET status = ? WHERE id = ?");
 const listPending = db.prepare("SELECT * FROM listings WHERE status = 'pending' ORDER BY id ASC");
 
 function publicListing(row) {
   if (!row) return null;
-  const { user_id, payment_code, ...rest } = row; // never leak internal owner id or payment code publicly
-  return rest;
+  const { user_id, payment_code, ...rest } = row; // never leak the payment code publicly
+  return { ...rest, seller_id: user_id }; // seller_id is the public profile link target
 }
 
 function createListing({ user_id, type, category, title, description, quantity, unit, price, currency, fee_cents, payment_code }) {
@@ -329,11 +372,12 @@ module.exports = {
   DB_PATH,
   MESSAGES_PER_PACK,
   // users / sessions
-  getUserByEmail, getUserById, countUsers, createUser, publicUser,
+  getUserByEmail, getUserById, countUsers, createUser, publicUser, publicProfile,
+  updateProfile,
   createSession, userForToken, deleteSessionByToken,
   // listings
   getListingById, getListingByPaymentCode, createListing, searchApproved,
-  listMine, setListingStatus, listPending,
+  listMine, listApprovedByUser, setListingStatus, listPending,
   // bookings
   getBookingById, getBookingByCode, createBooking, setBookingStatus,
   setBookingPayment, listBookingsForUser, listAllBookings,

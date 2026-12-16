@@ -93,6 +93,54 @@ router.post('/auth/logout', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
+// ----------------------------------------------------------------- profiles --
+// Public profile page data: no email, no phone — profiles never carry a
+// phone number. Only owner-approved (live) listings are shown here.
+router.get('/users/:id/profile', (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isFinite(id)) return res.status(400).json({ error: 'Invalid user id.' });
+  const row = db.getUserById.get(id);
+  if (!row) return res.status(404).json({ error: 'Profile not found.' });
+  res.json({
+    profile: db.publicProfile(row),
+    listings: db.listApprovedByUser.all(id).map((l) => {
+      const { user_id, payment_code, ...rest } = l;
+      return { ...rest, seller_id: user_id };
+    }),
+  });
+});
+
+// Update your own profile (name, photo, address, company, about,
+// title, bio, description).
+// Photo must be an image data URL (client resizes to max 400px JPEG first),
+// at most ~500KB of image data.
+router.post('/profile', requireAuth, (req, res) => {
+  const b = req.body || {};
+  if (!isNonEmpty(b.name)) return res.status(400).json({ error: 'Name is required.' });
+  if (b.name.trim().length > 120) return res.status(400).json({ error: 'Name is too long (max 120 characters).' });
+  const photo = typeof b.photo === 'string' ? b.photo : '';
+  if (photo) {
+    if (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(photo)) {
+      return res.status(400).json({ error: 'Photo must be an image (JPEG, PNG, WebP or GIF).' });
+    }
+    if (photo.length > 700000) {
+      return res.status(400).json({ error: 'Photo is too large (max about 500KB).' });
+    }
+  }
+  const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const updated = db.updateProfile(req.user.id, {
+    name: b.name.trim(),
+    photo,
+    address: str(b.address, 300),
+    company: str(b.company, 120),
+    about: str(b.about, 1000),
+    title: str(b.title, 120),
+    bio: str(b.bio, 500),
+    description: str(b.description, 5000),
+  });
+  res.json({ user: updated });
+});
+
 // ---------------------------------------------------------------- listings --
 router.get('/listings', (req, res) => {
   const rows = db.searchApproved({
